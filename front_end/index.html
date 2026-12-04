@@ -57,7 +57,7 @@
         <div id="api-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
           <span id="api-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
           <span id="api-text">Checking API...</span>
-          <button type="button" onclick="loadMilestones()" class="underline hover:opacity-80 ml-1">Sync</button>
+          <button type="button" onclick="syncAllData()" class="underline hover:opacity-80 ml-1">Sync</button>
         </div>
 
         <!-- Theme Toggle -->
@@ -82,12 +82,14 @@
         </button>
         <button type="button" data-nav="projects" onclick="switchView('projects')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
           <span>💻 Project Vault</span>
+          <span id="nav-project-count" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 font-mono">0</span>
         </button>
         <button type="button" data-nav="focus" onclick="switchView('focus')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
           <span>⏱️ Deep Focus Timer</span>
         </button>
         <button type="button" data-nav="notes" onclick="switchView('notes')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
           <span>📝 Legacy Notes</span>
+          <span id="nav-note-count" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 font-mono">0</span>
         </button>
       </nav>
 
@@ -127,8 +129,8 @@
             <p id="stat-completed" class="text-3xl font-extrabold mt-1 text-emerald-500">0 / 0</p>
           </div>
           <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
-            <p class="text-xs font-bold uppercase text-slate-400">Completion Rate</p>
-            <p id="stat-rate" class="text-3xl font-extrabold mt-1 text-purple-500">0%</p>
+            <p class="text-xs font-bold uppercase text-slate-400">Active Projects</p>
+            <p id="stat-projects" class="text-3xl font-extrabold mt-1 text-purple-500">0</p>
           </div>
           <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
             <p class="text-xs font-bold uppercase text-slate-400">Focus Sessions</p>
@@ -151,7 +153,7 @@
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 class="text-2xl font-extrabold">Milestones & Roadmap</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400">Synced directly with your Python FastAPI + SQLite database.</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Relational SQLite persistence with linked Project Vault tags.</p>
           </div>
           <button type="button" onclick="openMilestoneModal()" class="gradient-btn text-white font-bold text-sm px-5 py-3 rounded-xl shadow-lg shadow-pink-500/25">
             + New Milestone
@@ -174,10 +176,20 @@
 
       <!-- VIEW 3: PROJECTS -->
       <section id="view-projects" class="view-section hidden space-y-6">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800">
-          <h2 class="text-2xl font-extrabold">Project Vault</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Track your third-year portfolio builds from idea to deployment.</p>
-          <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"></div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 space-y-5">
+          <div>
+            <h2 class="text-2xl font-extrabold">Project Vault</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Stored in SQLite. Click a status badge to cycle progress, or link milestones to any project.</p>
+          </div>
+
+          <!-- Create Project Form -->
+          <form onsubmit="handleCreateProject(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <input id="project-name" type="text" required placeholder="Project name (e.g., Linux Log Analyzer)" class="sm:col-span-5 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
+            <input id="project-stack" type="text" required placeholder="Tech stack (e.g., Python · Docker)" class="sm:col-span-5 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
+            <button type="submit" class="sm:col-span-2 gradient-btn text-white font-bold py-2.5 px-4 rounded-xl text-sm">+ Add</button>
+          </form>
+
+          <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
       </section>
 
@@ -201,7 +213,10 @@
       <!-- VIEW 5: LEGACY NOTES -->
       <section id="view-notes" class="view-section hidden space-y-6">
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 space-y-4">
-          <h2 class="text-2xl font-extrabold">Legacy Notes & Wins</h2>
+          <div>
+            <h2 class="text-2xl font-extrabold">Legacy Notes & Wins</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Saved directly to your FastAPI + SQLite database.</p>
+          </div>
           <form onsubmit="addNote(event)" class="flex flex-col sm:flex-row gap-3">
             <input id="note-input" type="text" required placeholder="Log a coding breakthrough, bug fix, or CS insight..." class="flex-1 px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
             <button type="submit" class="gradient-btn text-white font-bold px-6 py-3 rounded-xl text-sm">Save Note</button>
@@ -223,43 +238,49 @@
       <form id="milestone-form" onsubmit="handleCreateMilestone(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Milestone Title</label>
-          <input id="milestone-title" type="text" required placeholder="e.g., Write pytest suite for FastAPI endpoints" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
+          <input id="milestone-title" type="text" required placeholder="e.g., Containerize backend with Docker" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
         </div>
-        <div>
-          <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Category</label>
-          <select id="milestone-category" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500">
-            <option value="Backend">Backend</option>
-            <option value="Full-Stack">Full-Stack</option>
-            <option value="Frontend">Frontend</option>
-            <option value="Systems">Systems</option>
-            <option value="CS Core">CS Core</option>
-          </select>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Category</label>
+            <select id="milestone-category" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500">
+              <option value="Backend">Backend</option>
+              <option value="Full-Stack">Full-Stack</option>
+              <option value="Frontend">Frontend</option>
+              <option value="Systems">Systems</option>
+              <option value="CS Core">CS Core</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Linked Project</label>
+            <select id="milestone-project" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500">
+              <option value="">No Linked Project</option>
+            </select>
+          </div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeMilestoneModal()" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-200 dark:bg-slate-800">Cancel</button>
-          <button type="submit" id="save-milestone-btn" class="gradient-btn text-white px-5 py-2 rounded-xl text-sm font-bold">Save to Database</button>
+          <button type="submit" class="gradient-btn text-white px-5 py-2 rounded-xl text-sm font-bold">Save to Database</button>
         </div>
       </form>
     </div>
   </div>
 
   <script>
-    const API_BASE = 'http://127.0.0.1:8000/api/milestones';
+    const API_ROOT = 'http://127.0.0.1:8000/api';
     let milestones = [];
+    let projects = [];
+    let notes = [];
     let currentFilter = 'All';
-    let apiConnected = false;
-
-    const defaultProjects = [
-      { id: 1, name: 'Radijeje Legacies', stack: 'FastAPI · SQLite · Tailwind', status: 'In Progress' },
-      { id: 2, name: 'Linux Log Analyzer CLI', stack: 'Python · pytest · Ruff', status: 'Idea' },
-      { id: 3, name: 'Dockerized Study Tracker', stack: 'Python · PostgreSQL · Docker', status: 'Idea' }
-    ];
-
-    let projects = JSON.parse(localStorage.getItem('rl_projects')) || defaultProjects;
-    let notes = JSON.parse(localStorage.getItem('rl_notes')) || [
-      { id: 1, text: 'Connected FastAPI + SQLite backend in VS Code!', date: 'Today' }
-    ];
     let focusSessions = Number(localStorage.getItem('rl_sessions') || 0);
+
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
     // Theme Toggle
     function toggleTheme() {
@@ -285,7 +306,6 @@
 
     // API Status Indicator
     function setApiStatus(connected) {
-      apiConnected = connected;
       const badge = document.getElementById('api-badge');
       const dot = document.getElementById('api-dot');
       const text = document.getElementById('api-text');
@@ -301,24 +321,40 @@
       }
     }
 
-    // Fetch Milestones from FastAPI
-    async function loadMilestones() {
+    // Sync All Resources (Milestones, Projects, Notes)
+    async function syncAllData() {
       try {
-        const res = await fetch(API_BASE);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        milestones = await res.json();
+        const [mRes, pRes, nRes] = await Promise.all([
+          fetch(`${API_ROOT}/milestones`),
+          fetch(`${API_ROOT}/projects`),
+          fetch(`${API_ROOT}/notes`)
+        ]);
+        if (!mRes.ok || !pRes.ok || !nRes.ok) throw new Error('API sync failed');
+
+        milestones = await mRes.json();
+        projects = await pRes.json();
+        notes = await nRes.json();
+
         localStorage.setItem('rl_milestones', JSON.stringify(milestones));
+        localStorage.setItem('rl_projects', JSON.stringify(projects));
+        localStorage.setItem('rl_notes', JSON.stringify(notes));
         setApiStatus(true);
       } catch (err) {
         console.warn('Backend unreachable, using local fallback:', err);
         milestones = JSON.parse(localStorage.getItem('rl_milestones')) || [];
+        projects = JSON.parse(localStorage.getItem('rl_projects')) || [];
+        notes = JSON.parse(localStorage.getItem('rl_notes')) || [];
         setApiStatus(false);
       }
       renderAll();
     }
 
-    // Modal Controls
+    // --- MILESTONES CRUD ---
     function openMilestoneModal() {
+      const select = document.getElementById('milestone-project');
+      select.innerHTML = '<option value="">No Linked Project</option>' +
+        projects.map(p => `<option value="${p.id}">${escapeHTML(p.name)}</option>`).join('');
+
       const modal = document.getElementById('milestone-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -332,28 +368,34 @@
       document.getElementById('milestone-form').reset();
     }
 
-    // Create Milestone (POST)
     async function handleCreateMilestone(e) {
       e.preventDefault();
-      const titleInput = document.getElementById('milestone-title');
-      const categoryInput = document.getElementById('milestone-category');
-      const title = titleInput.value.trim();
-      const category = categoryInput.value;
+      const title = document.getElementById('milestone-title').value.trim();
+      const category = document.getElementById('milestone-category').value;
+      const projectVal = document.getElementById('milestone-project').value;
+      const project_id = projectVal ? Number(projectVal) : null;
       if (!title) return;
 
       try {
-        const res = await fetch(API_BASE, {
+        const res = await fetch(`${API_ROOT}/milestones`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title, category, completed: false })
+          body: JSON.stringify({ title, category, completed: false, project_id })
         });
-        if (!res.ok) throw new Error('Failed to save');
+        if (!res.ok) throw new Error('Failed to save milestone');
         const created = await res.json();
         milestones.push(created);
         setApiStatus(true);
       } catch (err) {
-        console.warn('Saving locally:', err);
-        milestones.push({ id: Date.now(), title, category, completed: false });
+        const matchedProj = projects.find(p => p.id === project_id);
+        milestones.push({
+          id: Date.now(),
+          title,
+          category,
+          completed: false,
+          project_id,
+          project_name: matchedProj ? matchedProj.name : null
+        });
         setApiStatus(false);
       }
 
@@ -362,10 +404,9 @@
       renderAll();
     }
 
-    // Toggle Milestone (PATCH)
     async function toggleMilestone(id) {
       try {
-        const res = await fetch(`${API_BASE}/${id}/toggle`, { method: 'PATCH' });
+        const res = await fetch(`${API_ROOT}/milestones/${id}/toggle`, { method: 'PATCH' });
         if (!res.ok) throw new Error('Toggle failed');
         const updated = await res.json();
         milestones = milestones.map(m => (m.id === id ? updated : m));
@@ -378,10 +419,9 @@
       renderAll();
     }
 
-    // Delete Milestone (DELETE)
     async function deleteMilestone(id) {
       try {
-        const res = await fetch(`${API_BASE}/${id}`, { method: 'DELETE' });
+        const res = await fetch(`${API_ROOT}/milestones/${id}`, { method: 'DELETE' });
         if (!res.ok) throw new Error('Delete failed');
         setApiStatus(true);
       } catch (err) {
@@ -392,7 +432,115 @@
       renderAll();
     }
 
-    // Filter Pills
+    // --- PROJECTS CRUD ---
+    async function handleCreateProject(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('project-name');
+      const stackInput = document.getElementById('project-stack');
+      const name = nameInput.value.trim();
+      const stack = stackInput.value.trim();
+      if (!name || !stack) return;
+
+      try {
+        const res = await fetch(`${API_ROOT}/projects`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, stack, status: 'Idea' })
+        });
+        if (!res.ok) throw new Error('Failed to create project');
+        const created = await res.json();
+        projects.push(created);
+        setApiStatus(true);
+      } catch (err) {
+        projects.push({ id: Date.now(), name, stack, status: 'Idea' });
+        setApiStatus(false);
+      }
+
+      localStorage.setItem('rl_projects', JSON.stringify(projects));
+      nameInput.value = '';
+      stackInput.value = '';
+      renderAll();
+    }
+
+    async function cycleProjectStatus(id) {
+      try {
+        const res = await fetch(`${API_ROOT}/projects/${id}/status`, { method: 'PATCH' });
+        if (!res.ok) throw new Error('Status update failed');
+        const updated = await res.json();
+        projects = projects.map(p => (p.id === id ? updated : p));
+        setApiStatus(true);
+      } catch (err) {
+        const order = ['Idea', 'In Progress', 'Shipped'];
+        projects = projects.map(p => {
+          if (p.id !== id) return p;
+          const next = order[(order.indexOf(p.status) + 1) % order.length];
+          return { ...p, status: next };
+        });
+        setApiStatus(false);
+      }
+      localStorage.setItem('rl_projects', JSON.stringify(projects));
+      renderAll();
+    }
+
+    async function deleteProject(id) {
+      try {
+        const res = await fetch(`${API_ROOT}/projects/${id}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('Delete project failed');
+        setApiStatus(true);
+      } catch (err) {
+        setApiStatus(false);
+      }
+      projects = projects.filter(p => p.id !== id);
+      // Mirror SQLite ON DELETE SET NULL on linked milestones
+      milestones = milestones.map(m =>
+        m.project_id === id ? { ...m, project_id: null, project_name: null } : m
+      );
+      localStorage.setItem('rl_projects', JSON.stringify(projects));
+      localStorage.setItem('rl_milestones', JSON.stringify(milestones));
+      renderAll();
+    }
+
+    // --- NOTES CRUD ---
+    async function addNote(e) {
+      e.preventDefault();
+      const input = document.getElementById('note-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      try {
+        const res = await fetch(`${API_ROOT}/notes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        if (!res.ok) throw new Error('Save note failed');
+        const created = await res.json();
+        notes.unshift(created);
+        setApiStatus(true);
+      } catch (err) {
+        notes.unshift({ id: Date.now(), text, created_at: new Date().toISOString().slice(0, 10) });
+        setApiStatus(false);
+      }
+
+      localStorage.setItem('rl_notes', JSON.stringify(notes));
+      input.value = '';
+      renderAll();
+    }
+
+    async function deleteNote(id) {
+      try {
+        const res = await fetch(`${API_ROOT}/notes/${id}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('Delete note failed');
+        setApiStatus(true);
+      } catch (err) {
+        setApiStatus(false);
+      }
+      notes = notes.filter(n => n.id !== id);
+      localStorage.setItem('rl_notes', JSON.stringify(notes));
+      renderAll();
+    }
+
+    // --- RENDERING ---
     function setFilter(cat) {
       currentFilter = cat;
       document.querySelectorAll('.filter-pill').forEach(btn => {
@@ -405,15 +553,19 @@
       renderMilestones();
     }
 
-    // Render Functions
     function milestoneCardHTML(m) {
+      const projectBadge = m.project_name
+        ? `<span class="inline-block mt-1 ml-1.5 text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-500 font-bold">📁 ${escapeHTML(m.project_name)}</span>`
+        : '';
+
       return `
         <div class="flex items-center justify-between gap-3 p-4 rounded-xl border ${m.completed ? 'bg-emerald-500/5 border-emerald-500/30' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'}">
           <div class="flex items-center gap-3 min-w-0">
             <input type="checkbox" ${m.completed ? 'checked' : ''} onchange="toggleMilestone(${m.id})" class="w-5 h-5 accent-purple-600 rounded cursor-pointer shrink-0" />
             <div class="min-w-0">
-              <p class="font-semibold text-sm truncate ${m.completed ? 'line-through text-slate-400' : ''}">${m.title}</p>
-              <span class="inline-block mt-1 text-[11px] font-mono px-2 py-0.5 rounded bg-purple-500/15 text-purple-500 font-bold">${m.category}</span>
+              <p class="font-semibold text-sm truncate ${m.completed ? 'line-through text-slate-400' : ''}">${escapeHTML(m.title)}</p>
+              <span class="inline-block mt-1 text-[11px] font-mono px-2 py-0.5 rounded bg-purple-500/15 text-purple-500 font-bold">${escapeHTML(m.category)}</span>
+              ${projectBadge}
             </div>
           </div>
           <button type="button" onclick="deleteMilestone(${m.id})" class="text-xs text-slate-400 hover:text-rose-500 font-bold px-2 py-1" title="Delete">✕</button>
@@ -438,13 +590,15 @@
     function renderStats() {
       const total = milestones.length;
       const done = milestones.filter(m => m.completed).length;
-      const pct = total ? Math.round((done / total) * 100) : 0;
       const xp = done * 100;
       const level = Math.floor(xp / 300) + 1;
 
       document.getElementById('nav-milestone-count').textContent = total;
+      document.getElementById('nav-project-count').textContent = projects.length;
+      document.getElementById('nav-note-count').textContent = notes.length;
+
       document.getElementById('stat-completed').textContent = `${done} / ${total}`;
-      document.getElementById('stat-rate').textContent = `${pct}%`;
+      document.getElementById('stat-projects').textContent = projects.length;
       document.getElementById('stat-sessions').textContent = focusSessions;
       document.getElementById('xp-points').textContent = `${xp} XP`;
       document.getElementById('xp-level').textContent = `Level ${level}`;
@@ -452,46 +606,47 @@
     }
 
     function renderProjects() {
-      const statuses = ['Idea', 'In Progress', 'Shipped'];
-      document.getElementById('projects-grid').innerHTML = projects.map(p => `
-        <div class="p-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-3">
-          <div class="flex items-center justify-between">
-            <h4 class="font-bold text-base">${p.name}</h4>
-            <button type="button" onclick="cycleProjectStatus(${p.id})" class="text-xs font-bold px-2.5 py-1 rounded-full bg-pink-500/15 text-pink-500">${p.status}</button>
-          </div>
-          <p class="text-xs font-mono text-slate-400">${p.stack}</p>
-        </div>
-      `).join('');
-    }
+      const badgeColors = {
+        'Idea': 'bg-slate-500/15 text-slate-400',
+        'In Progress': 'bg-pink-500/15 text-pink-500',
+        'Shipped': 'bg-emerald-500/15 text-emerald-500'
+      };
 
-    function cycleProjectStatus(id) {
-      const order = ['Idea', 'In Progress', 'Shipped'];
-      projects = projects.map(p => {
-        if (p.id !== id) return p;
-        const next = order[(order.indexOf(p.status) + 1) % order.length];
-        return { ...p, status: next };
-      });
-      localStorage.setItem('rl_projects', JSON.stringify(projects));
-      renderProjects();
-    }
-
-    function addNote(e) {
-      e.preventDefault();
-      const input = document.getElementById('note-input');
-      if (!input.value.trim()) return;
-      notes.unshift({ id: Date.now(), text: input.value.trim(), date: new Date().toLocaleDateString() });
-      localStorage.setItem('rl_notes', JSON.stringify(notes));
-      input.value = '';
-      renderNotes();
+      document.getElementById('projects-grid').innerHTML = projects.length
+        ? projects.map(p => {
+            const linkedCount = milestones.filter(m => m.project_id === p.id).length;
+            const badgeClass = badgeColors[p.status] || 'bg-pink-500/15 text-pink-500';
+            return `
+              <div class="p-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <h4 class="font-bold text-base">${escapeHTML(p.name)}</h4>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="cycleProjectStatus(${p.id})" class="text-xs font-bold px-2.5 py-1 rounded-full ${badgeClass}" title="Click to cycle status">${escapeHTML(p.status)}</button>
+                    <button type="button" onclick="deleteProject(${p.id})" class="text-xs text-slate-400 hover:text-rose-500 font-bold px-1.5 py-1" title="Delete project">✕</button>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+                  <span>${escapeHTML(p.stack)}</span>
+                  <span>${linkedCount} milestone${linkedCount === 1 ? '' : 's'}</span>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : '<p class="text-sm text-slate-400">No projects yet. Add one above!</p>';
     }
 
     function renderNotes() {
-      document.getElementById('notes-grid').innerHTML = notes.map(n => `
-        <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30">
-          <p class="text-sm font-medium">${n.text}</p>
-          <p class="text-[11px] font-mono text-slate-400 mt-2">${n.date}</p>
-        </div>
-      `).join('');
+      document.getElementById('notes-grid').innerHTML = notes.length
+        ? notes.map(n => `
+            <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start justify-between gap-3">
+              <div>
+                <p class="text-sm font-medium">${escapeHTML(n.text)}</p>
+                <p class="text-[11px] font-mono text-slate-400 mt-2">${escapeHTML(n.created_at || n.date || '')}</p>
+              </div>
+              <button type="button" onclick="deleteNote(${n.id})" class="text-xs text-slate-400 hover:text-rose-500 font-bold px-1.5 py-0.5" title="Delete note">✕</button>
+            </div>
+          `).join('')
+        : '<p class="text-sm text-slate-400">No notes yet. Log your first breakthrough above!</p>';
     }
 
     // Focus Timer
@@ -548,7 +703,7 @@
     }
 
     // Initialize on load
-    loadMilestones();
+    syncAllData();
   </script>
 </body>
 </html>
