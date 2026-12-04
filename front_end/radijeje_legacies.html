@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radijeje Legacies — Personal Legacy & Focus Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Space Grotesk & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        display: ['"Space Grotesk"', 'sans-serif'],
+                    },
+                    colors: {
+                        night: '#0B0F19',
+                        cardDark: '#131B2E',
+                        borderDark: '#232F4B',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom smooth transitions & scrollbars */
+        html {
+            scroll-behavior: smooth;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(139, 92, 246, 0.35);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(139, 92, 246, 0.65);
+        }
+        /* SVG Timer Ring transition */
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.5s ease-out;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+        /* Subtle card hover lift */
+        .hover-lift {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+        }
+        .hover-lift:hover {
+            transform: translateY(-3px);
+        }
+        /* Confetti canvas overlay */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-night dark:text-slate-100 font-sans antialiased selection:bg-violet-500 selection:text-white transition-colors duration-300">
+
+    <!-- Confetti Celebration Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- App Shell -->
+    <div class="min-h-screen flex flex-col lg:flex-row">
+
+        <!-- Desktop Sidebar Navigation -->
+        <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-white dark:bg-cardDark border-r border-slate-200 dark:border-borderDark p-6 justify-between z-30">
+            <div>
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-3 mb-10">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-600 via-fuchsia-500 to-amber-400 flex items-center justify-center shadow-lg shadow-violet-500/30 text-white font-display font-bold text-xl">
+                        RL
+                    </div>
+                    <div>
+                        <h1 class="font-display font-bold text-xl tracking-tight leading-none bg-gradient-to-r from-violet-600 via-rose-500 to-amber-500 dark:from-violet-400 dark:via-rose-400 dark:to-amber-300 bg-clip-text text-transparent">
+                            Radijeje Legacies
+                        </h1>
+                        <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">Build. Ship. Inspire.</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Links -->
+                <nav class="space-y-2" id="desktop-nav">
+                    <button data-view="dashboard" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl font-semibold text-sm transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                        Dashboard Overview
+                    </button>
+                    <button data-view="milestones" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl font-semibold text-sm transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Milestones & Roadmap
+                    </button>
+                    <button data-view="projects" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl font-semibold text-sm transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                        Project Vault
+                    </button>
+                    <button data-view="focus" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl font-semibold text-sm transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Deep Focus Timer
+                    </button>
+                    <button data-view="notes" class="nav-btn w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl font-semibold text-sm transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        Legacy Notes & Wins
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Bottom Sidebar Controls -->
+            <div class="space-y-4">
+                <!-- Mini XP Level Card -->
+                <div class="p-4 rounded-2xl bg-gradient-to-br from-violet-600/10 via-fuchsia-500/10 to-cyan-500/10 border border-violet-500/20">
+                    <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+                        <span class="text-violet-600 dark:text-violet-300 uppercase tracking-wider">Legacy Rank</span>
+                        <span id="sidebar-level-badge" class="px-2 py-0.5 rounded-full bg-violet-600 text-white">LVL 1</span>
+                    </div>
+                    <p id="sidebar-xp-text" class="text-xs text-slate-600 dark:text-slate-300 font-medium mb-2">0 XP Earned</p>
+                    <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div id="sidebar-xp-bar" class="h-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-amber-400 rounded-full transition-all duration-500" style="width: 15%"></div>
+                    </div>
+                </div>
+
+                <!-- Theme Toggle -->
+                <button id="theme-toggle-desktop" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-sm font-semibold transition-colors">
+                    <span class="flex items-center gap-2.5">
+                        <span id="theme-icon-desktop">🌙</span>
+                        <span id="theme-label-desktop">Vibrant Dark</span>
+                    </span>
+                    <span class="text-xs px-2 py-0.5 rounded-lg bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 shadow-sm">Switch</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Mobile Top Header -->
+        <header class="lg:hidden sticky top-0 z-30 bg-white/90 dark:bg-cardDark/90 backdrop-blur-md border-b border-slate-200 dark:border-borderDark px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 via-fuchsia-500 to-amber-400 flex items-center justify-center text-white font-display font-bold text-base shadow-md">
+                    RL
+                </div>
+                <span class="font-display font-bold text-lg bg-gradient-to-r from-violet-600 via-rose-500 to-amber-500 dark:from-violet-400 dark:via-rose-400 dark:to-amber-300 bg-clip-text text-transparent">
+                    Radijeje Legacies
+                </span>
+            </div>
+            <button id="theme-toggle-mobile" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-lg leading-none" aria-label="Toggle Theme">
+                🌙
+            </button>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 lg:pl-72 pb-24 lg:pb-12">
+            <div class="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+
+                <!-- ========================================== -->
+                <!-- VIEW 1: DASHBOARD OVERVIEW                 -->
+                <!-- ========================================== -->
+                <section id="view-dashboard" class="view-section space-y-6">
+                    <!-- Hero Banner -->
+                    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-rose-500 p-6 sm:p-8 text-white shadow-xl shadow-violet-600/20">
+                        <!-- Decorative Glow Orbs -->
+                        <div class="absolute -top-12 -right-12 w-48 h-48 bg-amber-300/30 rounded-full blur-3xl pointer-events-none"></div>
+                        <div class="absolute -bottom-16 left-1/3 w-56 h-56 bg-cyan-400/25 rounded-full blur-3xl pointer-events-none"></div>
+
+                        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                            <div class="space-y-2 max-w-2xl">
+                                <span id="dynamic-greeting" class="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-bold uppercase tracking-wider">
+                                    Good Morning, Builder
+                                </span>
+                                <h2 class="font-display font-bold text-3xl sm:text-4xl tracking-tight">
+                                    Radijeje Legacies
+                                </h2>
+                                <!-- Customizable Motto -->
+                                <div class="flex items-center gap-2 pt-1">
+                                    <p id="motto-display" class="text-white/90 text-sm sm:text-base font-medium italic">
+                                        "Consistency compounds into an unstoppable legacy."
+                                    </p>
+                                    <button id="edit-motto-btn" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 transition-colors text-xs" title="Edit Motto">
+                                        ✏️
+                                    </button>
+                                </div>
+                                <div id="motto-edit-box" class="hidden flex flex-wrap items-center gap-2 pt-2">
+                                    <input id="motto-input" type="text" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-white/20 border border-white/30 text-white placeholder-white/70 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" placeholder="Enter your personal motto...">
+                                    <button id="save-motto-btn" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm transition-colors">Save</button>
+                                    <button id="cancel-motto-btn" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm transition-colors">Cancel</button>
+                                </div>
+                            </div>
+
+                            <!-- Quick Action Buttons -->
+                            <div class="flex flex-wrap gap-2.5">
+                                <button onclick="switchView('milestones')" class="px-4 py-2.5 rounded-2xl bg-white text-violet-700 hover:bg-amber-300 hover:text-slate-900 font-bold text-sm shadow-lg transition-all">
+                                    + New Milestone
+                                </button>
+                                <button onclick="switchView('focus')" class="px-4 py-2.5 rounded-2xl bg-slate-900/35 hover:bg-slate-900/50 backdrop-blur-md border border-white/25 text-white font-bold text-sm transition-all">
+                                    ⏱️ Start Focus
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4 Colorful KPI Stat Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                        <!-- Legacy Points (XP) -->
+                        <div class="hover-lift rounded-3xl p-5 bg-white dark:bg-cardDark border border-slate-200 dark:border-borderDark shadow-sm relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-violet-500/10 rounded-bl-full"></div>
+                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-600 text-white flex items-center justify-center text-xl shadow-md shadow-violet-500/25 mb-3">
+                                ⚡
+                            </div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Legacy Points (XP)</p>
+                            <p id="kpi-xp" class="font-display font-bold text-3xl mt-1 text-slate-900 dark:text-white">0</p>
+                        </div>
+
+                        <!-- Milestones Completed -->
+                        <div class="hover-lift rounded-3xl p-5 bg-white dark:bg-cardDark border border-slate-200 dark:border-borderDark shadow-sm relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-bl-full"></div>
+                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center text-xl shadow-md shadow-rose-500/25 mb-3">
+                                🎯
+                            </div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Milestones Completed</p>
+                            <p id="kpi-milestones" class="font-display font-bold text-3xl mt-1 text-slate-900 dark:text-white">0 / 0</p>
+                        </div>
+
+                        <!-- Projects Shipped -->
+                        <div class="hover-lift rounded-3xl p-5 bg-white dark:bg-cardDark border border-slate-200 dark:border-borderDark shadow-sm relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-amber-500/10 rounded-bl-full"></div>
+                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-xl shadow-md shadow-amber-500/25 mb-3">
+                                🚀
+                            </div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Projects Shipped</p>
+                            <p id="kpi-projects" class="font-display font-bold text-3xl mt-1 text-slate-900 dark:text-white">0</p>
+                        </div>
+
+                        <!-- Focus Minutes Logged -->
+                        <div class="hover-lift rounded-3xl p-5 bg-white dark:bg-cardDark border border-slate-200 dark:border-borderDark shadow-sm relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-24 h-24 bg-cyan-500/10 rounded-bl-full"></div>
+                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 to-teal-500 text-white flex items-center justify-center text-xl shadow-md shadow-cyan-500/25 mb-3">
+                                🔥
+                            </div>
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Focus Minutes Logged</p>
+                            <p id="kpi-focus" class="font-display font-bold text-3xl mt-1 text-slate-900 dark:text-white">0m</p>
+                        </div>
+                    </div>
+
+                    <!-- Lower Dashboard Grid: Category Progress + Today's Top 3 Priorities -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Category Progress Tracker -->
+                        <div class="lg:col-span-7 rounded-3xl bg-white dark:bg-cardDark border border-slate-200 dark:border-borderDark p-6 shadow-sm">
+                            <div class="flex items-center justify-between mb-5">
+                                <div>
+                                    <h3 class="font-display font-bold text-xl">Category Progress</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Completion rate across your core legacy pillars</p>
+                                </div>
+                                <button onclick="switchView('milestones')" class="text-xs font-bold text-violet-600 dark:text-violet-400 hover:underline">
+                                    View Roadmap →
+                                </button>
+                            </div>
+                            <div id="category-progress-list" class="space-y-4">
+                                <!-- Dynamically populated -->
+                            </div>
+                        </div>
+
+                        <!-- Today's Top 3 Priorities -->
+                        <div class="lg:col-span-5 rounded-3xl bg-white dark:bg-cardDark border border-slate-200 dark:border-borderDark p-6 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-4">
+                                    <div>
+                                        <h3 class="font-display font-bold text-xl">Today's Top 3</h3>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Lock in your daily non-negotiables</p>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">Daily Focus</span>
+                                </div>
+
+                                <div id="priorities-list" class="space-y-3 mb-4">
+                                    <!-- Dynamically populated -->
+                                </div>
+                            </div>
+
+                            <!-- Add Priority Form (shown if < 3) -->
+                            <form id="priority-form" class="flex gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                <input id="priority-input" type="text" maxlength="60" placeholder="Add a top priority..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-violet-500 focus:outline-none text-sm">
+                                <button type="submit" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:opacity-90 text-white font-bold text-sm transition-opacity">
+                                    Add
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- VIEW 2: MILESTONES & ROADMAP               -->
+                <!-- ========================================== -->
+                <section id="view-milestones" class="view-section hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="font-display font-bold text-3xl">Milestones & Roadmap</h2>
+                            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Check off milestones to earn +100 Legacy XP and trigger a celebration.</p>
+                        </div>
+                    </div>
+
+                    <!-- Add Milestone Form -->
+                    <form id="milestone-form" class="rounded-3xl bg-white dark:bg-cardDark border border-slate-200 dark:border-borderDark p-5 sm:p-6 shadow-sm">
+                        <h3 class="font-display font-bold text-base mb-4 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>
+                            Add New Milestone
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                            <input id="ms-title" type="text" required placeholder="e.g., Build a Python FastAPI backend..." class="md:col-span-5 px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-violet-500 focus:outline-none text-sm font-medium">
+                            <select id="ms-category" class="md:col-span-3 px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-violet-500 focus:outline-none text-sm font-medium">
+                                <option value="Coding & Tech">Coding & Tech</option>
+                                <option value="Projects">Projects</option>
+                                <option value="Career">Career</option>
+                                <option value="Personal">Personal</option>
+                            </select>
+                            <select id="ms-priority" class="md:col-span-2 px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-violet-500 focus:outline-none text-sm font-medium">
+                                <option value="High">High Priority</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="Low">Low</option>
+                            </select>
+                            <input id="ms-date" type="date" class="md:col-span-2 px-3 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-violet-500 focus:outline-none text-sm font-medium">
+                        </div>
+                        <div class="mt-4 flex justify-end">
+                            <button type="submit" class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-rose-500 hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-violet-600/20 transition-all">
+                                + Add Milestone
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Filters -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex flex-wrap gap-2" id="ms-category-filters">
+                            <button data-cat="All" class="ms-cat-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all">All Categories</button>
+                            <button data-cat="Coding & Tech" class="ms-cat-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all">Coding & Tech</button>
+                            <button data-cat="Projects" class="ms-cat-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all">Projects</button>
+                            <button data-cat="Career" class="ms-cat-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all">Career</button>
+                            <button data-cat="Personal" class="ms-cat-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all">Personal</button>
+                        </div>
+                        <div class="flex gap-1.5 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl self-start">
+                            <button data-status="All" class="ms-status-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all">All</button>
+                            <button data-status="Active" class="ms-status-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all">Active</button>
+                            <button data-status="Completed" class="ms-status-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all">Completed</button>
+                        </div>
+                    </div>
+
+                    <!-- Milestones List -->
+                    <div id="milestones-list" class="space-y-3">
+                        <!-- Dynamically populated -->
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- VIEW 3: PROJECT VAULT                      -->
+                <!-- ========================================== -->
+                <section id="view-projects" class="view-section hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="font-display font-bold text-3xl">Project Vault</h2>
+                            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Track your builds from Idea → In Progress → Shipped (+150 XP).</p>
+                        </div>
+                        <button id="toggle-project-form-btn" class="self-start sm:self-auto px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950 font-bold text-sm shadow-lg shadow-rose-500/20 hover:opacity-95 transition-all">
+                            + New Project
+                        </button>
+                    </div>
+
+                    <!-- Inline Add Project Form (Collapsible) -->
+                    <form id="project-form" class="hidden rounded-3xl bg-white dark:bg-cardDark border border-slate-200 dark:border-borderDark p-6 shadow-sm space-y-4">
+                        <h3 class="font-display font-bold text-lg">Add Project to Vault</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5">Project Title</label>
+                                <input id="proj-title" type="text" required placeholder="e.g., AI Study Buddy" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-violet-500 focus:outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5">Tech Stack (comma separated)</label>
+                                <input id="proj-stack" type="text" required placeholder="e.g., Python, FastAPI, Docker, Tailwind" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-violet-500 focus:outline-none text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400 mb-1.5">Description</label>
+                            <textarea id="proj-desc" rows="2" required placeholder="What does this project solve or demonstrate?" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-violet-500 focus:outline-none text-sm"></textarea>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <select id="proj-status" class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-sm font-semibold focus:outline-none">
+                                <option value="Idea">Status: Idea</option>
+                                <option value="In Progress" selected>Status: In Progress</option>
+                                <option value="Shipped">Status: Shipped</option>
+                            </select>
+                            <div class="flex gap-2">
+                                <button type="button" id="cancel-project-btn" class="px-4 py-2.5 rounded-2xl bg-slate-200 dark:bg-slate-800 font-bold text-sm">Cancel</button>
+                                <button type="submit" class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white font-bold text-sm shadow-md">Save Project</button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Projects Grid -->
+                    <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        <!-- Dynamically populated -->
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- VIEW 4: DEEP FOCUS TIMER                   -->
+                <!-- ========================================== -->
+                <section id="view-focus" class="view-section hidden space-y-6">
+                    <div class="text-center max-w-xl mx-auto">
+                        <h2 class="font-display font-bold text-3xl">Deep Focus Timer</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Eliminate distractions, lock in, and log your minutes directly to your legacy stats.</p>
+                    </div>
+
+                    <div class="max-w-xl mx-auto rounded-3xl bg-white dark:bg-cardDark border border-slate-200 dark:border-borderDark p-6 sm:p-8 shadow-lg text-center">
+                        <!-- Mode Presets -->
+                        <div class="flex flex-wrap justify-center gap-2 mb-8" id="timer-presets">
+                            <button data-mins="25" data-label="25m Sprint" class="timer-preset-btn px-4 py-2 rounded-2xl text-xs font-bold transition-all">⚡ 25m Sprint</button>
+                            <button data-mins="50" data-label="50m Deep Work" class="timer-preset-btn px-4 py-2 rounded-2xl text-xs font-bold transition-all">🧠 50m Deep Work</button>
+                            <button data-mins="5" data-label="5m Short Break" class="timer-preset-btn px-4 py-2 rounded-2xl text-xs font-bold transition-all">☕ 5m Break</button>
+                            <button data-mins="15" data-label="15m Long Break" class="timer-preset-btn px-4 py-2 rounded-2xl text-xs font-bold transition-all">🌿 15m Break</button>
+                        </div>
+
+                        <!-- Circular SVG Progress Ring -->
+                        <div class="relative w-64 h-64 mx-auto mb-8 flex items-center justify-center">
+                            <svg class="w-full h-full" viewBox="0 0 220 220">
+                                <defs>
+                                    <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#8B5CF6" />
+                                        <stop offset="50%" stop-color="#F43F5E" />
+                                        <stop offset="100%" stop-color="#06B6D4" />
+                                    </linearGradient>
+                                </defs>
+                                <!-- Background Circle -->
+                                <circle cx="110" cy="110" r="96" fill="none" stroke="currentColor" stroke-width="12" class="text-slate-200 dark:text-slate-800" />
+                                <!-- Animated Progress Circle -->
+                                <circle id="timer-ring" cx="110" cy="110" r="96" fill="none" stroke="url(#timerGrad)" stroke-width="12" stroke-linecap="round" class="progress-ring__circle" />
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span id="timer-mode-label" class="text-xs font-bold uppercase tracking-widest text-violet-600 dark:text-violet-400 mb-1">25m Sprint</span>
+                                <span id="timer-display" class="font-display font-bold text-5xl sm:text-6xl tracking-tight">25:00</span>
+                            </div>
+                        </div>
+
+                        <!-- Timer Controls -->
+                        <div class="flex flex-wrap items-center justify-center gap-3">
+                            <button id="timer-start-btn" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-rose-500 hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-violet-600/25 transition-all">
+                                ▶ Start Session
+                            </button>
+                            <button id="timer-reset-btn" class="px-5 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm transition-colors">
+                                ↺ Reset
+                            </button>
+                        </div>
+
+                        <!-- Complete & Log Button -->
+                        <div class="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800">
+                            <button id="timer-log-btn" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 font-bold text-sm transition-all">
+                                ✅ Complete & Log Session (+<span id="timer-log-mins">25</span>m)
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- VIEW 5: LEGACY NOTES & WINS                -->
+                <!-- ========================================== -->
+                <section id="view-notes" class="view-section hidden space-y-6">
+                    <div>
+                        <h2 class="font-display font-bold text-3xl">Legacy Notes & Wins</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Capture coding breakthroughs, daily wins, and big ideas.</p>
+                    </div>
+
+                    <!-- Add Note Form -->
+                    <form id="note-form" class="rounded-3xl bg-white dark:bg-cardDark border border-slate-200 dark:border-borderDark p-5 sm:p-6 shadow-sm space-y-4">
+                        <textarea id="note-text" rows="2" required placeholder="Write down a win, a bug you crushed, or a future project idea..." class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-violet-500 focus:outline-none text-sm"></textarea>
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2" id="note-color-picker">
+                                <span class="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1">Color Tag:</span>
+                                <button type="button" data-color="violet" class="note-color-btn w-7 h-7 rounded-full bg-violet-500 ring-2 ring-offset-2 ring-violet-500 dark:ring-offset-cardDark transition-transform"></button>
+                                <button type="button" data-color="rose" class="note-color-btn w-7 h-7 rounded-full bg-rose-500 transition-transform"></button>
+                                <button type="button" data-color="amber" class="note-color-btn w-7 h-7 rounded-full bg-amber-400 transition-transform"></button>
+                                <button type="button" data-color="cyan" class="note-color-btn w-7 h-7 rounded-full bg-cyan-500 transition-transform"></button>
+                            </div>
+                            <button type="submit" class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-bold text-sm shadow-md hover:opacity-95 transition-opacity">
+                                + Pin Note
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Notes Wall -->
+                    <div id="notes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Dynamically populated -->
+                    </div>
+                </section>
+
+            </div>
+        </main>
+
+        <!-- Mobile Bottom Navigation Bar -->
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-cardDark/95 backdrop-blur-md border-t border-slate-200 dark:border-borderDark px-2 py-2 flex items-center justify-around" id="mobile-nav">
+            <button data-view="dashboard" class="mob-nav-btn flex flex-col items-center gap-1 p-2 rounded-xl text-xs font-bold transition-colors">
+                <span class="text-lg">🏠</span>
+                <span>Home</span>
+            </button>
+            <button data-view="milestones" class="mob-nav-btn flex flex-col items-center gap-1 p-2 rounded-xl text-xs font-bold transition-colors">
+                <span class="text-lg">🎯</span>
+                <span>Roadmap</span>
+            </button>
+            <button data-view="projects" class="mob-nav-btn flex flex-col items-center gap-1 p-2 rounded-xl text-xs font-bold transition-colors">
+                <span class="text-lg">🚀</span>
+                <span>Vault</span>
+            </button>
+            <button data-view="focus" class="mob-nav-btn flex flex-col items-center gap-1 p-2 rounded-xl text-xs font-bold transition-colors">
+                <span class="text-lg">⏱️</span>
+                <span>Focus</span>
+            </button>
+            <button data-view="notes" class="mob-nav-btn flex flex-col items-center gap-1 p-2 rounded-xl text-xs font-bold transition-colors">
+                <span class="text-lg">📝</span>
+                <span>Notes</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- APPLICATION LOGIC (VANILLA JAVASCRIPT)     -->
+    <!-- ========================================== -->
+    <script>
+        /* -------------------------------------------------------------------------- */
+        /* 1. DEFAULT STATE & LOCALSTORAGE PERSISTENCE                                */
+        /* -------------------------------------------------------------------------- */
+        const STORAGE_KEY = 'radijeje_legacies_state_v1';
+
+        const DEFAULT_STATE = {
+            theme: 'dark',
+            motto: 'Consistency compounds into an unstoppable legacy.',
+            focusMinutes: 75,
+            priorities: [
+                { id: 'p1', text: 'Push clean commits to GitHub', done: true },
+                { id: 'p2', text: 'Complete 1 Deep Focus coding sprint', done: false },
+                { id: 'p3', text: 'Review Python & Linux CLI notes', done: false }
+            ],
+            milestones: [
+                { id: 'm1', title: 'Master Git branching & Pull Requests', category: 'Coding & Tech', priority: 'High', date: '2026-12-15', completed: true },
+                { id: 'm2', title: 'Build a Python FastAPI backend', category: 'Coding & Tech', priority: 'High', date: '2026-12-22', completed: false },
+                { id: 'm3', title: 'Deploy first Dockerized app', category: 'Projects', priority: 'Medium', date: '2027-01-05', completed: false },
+                { id: 'm4', title: 'Complete 3rd-year CS portfolio', category: 'Career', priority: 'High', date: '2027-01-20', completed: false },
+                { id: 'm5', title: 'Log 10 hours of deep focus', category: 'Personal', priority: 'Medium', date: '2027-01-31', completed: false }
+            ],
+            projects: [
+                {
+                    id: 'pr1',
+                    title: 'Radijeje Legacies Web App',
+                    description: 'Bold, modern personal legacy, milestones, and focus dashboard built with vanilla JS and Tailwind CSS.',
+                    stack: ['HTML5', 'Tailwind CSS', 'JavaScript'],
+                    status: 'Shipped'
+                },
+                {
+                    id: 'pr2',
+                    title: 'Python CLI Log Parser',
+                    description: 'Automated Linux log analyzer with type hints, regex filtering, and full pytest unit test coverage.',
+                    stack: ['Python', 'Pytest', 'Linux'],
+                    status: 'In Progress'
+                },
+                {
+                    id: 'pr3',
+                    title: 'Full-Stack Student Hub',
+                    description: 'Study group finder and resource tracker powered by FastAPI, PostgreSQL, and Docker Compose.',
+                    stack: ['FastAPI', 'PostgreSQL', 'Docker'],
+                    status: 'Idea'
+                }
+            ],
+            notes: [
+                {
+                    id: 'n1',
+                    text: 'Launched the Radijeje Legacies dashboard! Ready to level up my 3rd-year CS skills.',
+                    color: 'violet',
+                    timestamp: 'Today, 09:30 AM'
+                },
+                {
+                    id: 'n2',
+                    text: 'Breakthrough: Finally nailed Git rebase vs. merge without breaking my branch history.',
+                    color: 'cyan',
+                    timestamp: 'Yesterday'
+                }
+            ]
+        };
+
+        let appState = loadState();
+        let activeView = 'dashboard';
+        let msCategoryFilter = 'All';
+        let msStatusFilter = 'All';
+        let selectedNoteColor = 'violet';
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return structuredClone(DEFAULT_STATE);
+                const parsed = JSON.parse(raw);
+                return { ...structuredClone(DEFAULT_STATE), ...parsed };
+            } catch (err) {
+                console.error('Failed to load state from localStorage:', err);
+                return structuredClone(DEFAULT_STATE);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (err) {
+                console.error('Failed to save state to localStorage:', err);
+            }
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /* 2. TOAST NOTIFICATIONS & CONFETTI CELEBRATION                              */
+        /* -------------------------------------------------------------------------- */
+        function showToast(message, type = 'violet') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                violet: 'from-violet-600 to-fuchsia-600',
+                cyan: 'from-cyan-500 to-teal-500',
+                amber: 'from-amber-400 to-orange-500 text-slate-950',
+                rose: 'from-rose-500 to-pink-600'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl bg-gradient-to-r ${colors[type] || colors.violet} text-white font-bold text-sm shadow-xl transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        /** Lightweight Canvas Confetti Burst */
+        function triggerConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#8B5CF6', '#F43F5E', '#FBBF24', '#06B6D4', '#10B981', '#EC4899'];
+            const particles = Array.from({ length: 85 }, () => ({
+                x: canvas.width / 2,
+                y: canvas.height / 2,
+                vx: (Math.random() - 0.5) * 18,
+                vy: (Math.random() - 0.7) * 18 - 4,
+                size: Math.random() * 8 + 4,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                rotation: Math.random() * 360,
+                vRot: (Math.random() - 0.5) * 12,
+                alpha: 1
+            }));
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let alive = false;
+                particles.forEach(p => {
+                    if (p.alpha <= 0) return;
+                    alive = true;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.45; // gravity
+                    p.rotation += p.vRot;
+                    p.alpha -= 0.016;
+
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                    ctx.restore();
+                });
+
+                if (alive) {
+                    requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            animate();
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /* 3. THEME & NAVIGATION                                                      */
+        /* -------------------------------------------------------------------------- */
+        function applyTheme() {
+            const html = document.documentElement;
+            const isDark = appState.theme === 'dark';
+            html.classList.toggle('dark', isDark);
+
+            document.getElementById('theme-icon-desktop').textContent = isDark ? '🌙' : '☀️';
+            document.getElementById('theme-label-desktop').textContent = isDark ? 'Vibrant Dark' : 'Vibrant Light';
+            document.getElementById('theme-toggle-mobile').textContent = isDark ? '🌙' : '☀️';
+        }
+
+        function toggleTheme() {
+            appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+            saveState();
+            applyTheme();
+        }
+
+        function switchView(viewName) {
+            activeView = viewName;
+            document.querySelectorAll('.view-section').forEach(sec => {
+                sec.classList.toggle('hidden', sec.id !== `view-${viewName}`);
+            });
+
+            // Desktop nav active styling
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.view === viewName;
+                btn.className = isActive
+                    ? 'nav-btn w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl font-bold text-sm transition-all bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-lg shadow-violet-600/25'
+                    : 'nav-btn w-full flex items-center gap-3.5 px-4 py-3.5 rounded-2xl font-semibold text-sm transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80';
+            });
+
+            // Mobile nav active styling
+            document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+                const isActive = btn.dataset.view === viewName;
+                btn.className = isActive
+                    ? 'mob-nav-btn flex flex-col items-center gap-1 p-2 rounded-xl text-xs font-bold text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-500/15 transition-colors'
+                    : 'mob-nav-btn flex flex-col items-center gap-1 p-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 transition-colors';
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /* 4. CORE CALCULATIONS & RENDERERS                                           */
+        /* -------------------------------------------------------------------------- */
+        function calculateXP() {
+            const completedMilestones = appState.milestones.filter(m => m.completed).length;
+            const shippedProjects = appState.projects.filter(p => p.status === 'Shipped').length;
+            const completedPriorities = appState.priorities.filter(p => p.done).length;
+            return (completedMilestones * 100) + (shippedProjects * 150) + (appState.focusMinutes * 2) + (completedPriorities * 25);
+        }
+
+        function renderDashboard() {
+            // Dynamic Greeting
+            const hour = new Date().getHours();
+            let greeting = 'Good Evening, Builder';
+            if (hour < 12) greeting = 'Good Morning, Builder';
+            else if (hour < 18) greeting = 'Good Afternoon, Builder';
+            document.getElementById('dynamic-greeting').textContent = greeting;
+
+            // Motto
+            document.getElementById('motto-display').textContent = `"${appState.motto}"`;
+
+            // KPIs
+            const xp = calculateXP();
+            const completedMs = appState.milestones.filter(m => m.completed).length;
+            const totalMs = appState.milestones.length;
+            const shippedProj = appState.projects.filter(p => p.status === 'Shipped').length;
+
+            document.getElementById('kpi-xp').textContent = xp.toLocaleString();
+            document.getElementById('kpi-milestones').textContent = `${completedMs} / ${totalMs}`;
+            document.getElementById('kpi-projects').textContent = shippedProj;
+            document.getElementById('kpi-focus').textContent = `${appState.focusMinutes}m`;
+
+            // Sidebar XP Level
+            const level = Math.floor(xp / 500) + 1;
+            const levelProgress = ((xp % 500) / 500) * 100;
+            document.getElementById('sidebar-level-badge').textContent = `LVL ${level}`;
+            document.getElementById('sidebar-xp-text').textContent = `${xp.toLocaleString()} XP Earned`;
+            document.getElementById('sidebar-xp-bar').style.width = `${Math.max(8, levelProgress)}%`;
+
+            // Category Progress Bars
+            const categories = [
+                { name: 'Coding & Tech', grad: 'from-violet-500 to-purple-600' },
+                { name: 'Projects', grad: 'from-amber-400 to-orange-500' },
+                { name: 'Career', grad: 'from-rose-500 to-pink-600' },
+                { name: 'Personal', grad: 'from-cyan-400 to-teal-500' }
+            ];
+            const catContainer = document.getElementById('category-progress-list');
+            catContainer.innerHTML = categories.map(cat => {
+                const items = appState.milestones.filter(m => m.category === cat.name);
+                const done = items.filter(m => m.completed).length;
+                const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1.5">
+                            <span>${cat.name}</span>
+                            <span class="text-slate-500 dark:text-slate-400">${done}/${items.length} (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r ${cat.grad} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Today's Top 3 Priorities
+            const prioList = document.getElementById('priorities-list');
+            if (appState.priorities.length === 0) {
+                prioList.innerHTML = `<p class="text-sm text-slate-400 italic py-4 text-center">No priorities set yet. Add up to 3 below!</p>`;
+            } else {
+                prioList.innerHTML = appState.priorities.map(p => `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                        <label class="flex items-center gap-3 cursor-pointer flex-1">
+                            <input type="checkbox" ${p.done ? 'checked' : ''} onchange="togglePriority('${p.id}')" class="w-5 h-5 rounded-lg accent-violet-600 cursor-pointer">
+                            <span class="text-sm font-semibold ${p.done ? 'line-through text-slate-400' : ''}">${escapeHTML(p.text)}</span>
+                        </label>
+                        <button onclick="deletePriority('${p.id}')" class="text-slate-400 hover:text-rose-500 text-xs font-bold px-2 py-1 rounded-lg transition-colors" title="Remove">✕</button>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('priority-form').classList.toggle('hidden', appState.priorities.length >= 3);
+        }
+
+        function renderMilestones() {
+            // Update filter button styles
+            document.querySelectorAll('.ms-cat-btn').forEach(btn => {
+                const active = btn.dataset.cat === msCategoryFilter;
+                btn.className = active
+                    ? 'ms-cat-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-violet-600 text-white shadow-sm transition-all'
+                    : 'ms-cat-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-cardDark border border-slate-200 dark:border-borderDark text-slate-600 dark:text-slate-300 hover:border-violet-400 transition-all';
+            });
+            document.querySelectorAll('.ms-status-btn').forEach(btn => {
+                const active = btn.dataset.status === msStatusFilter;
+                btn.className = active
+                    ? 'ms-status-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-cardDark text-violet-600 dark:text-violet-400 shadow-sm transition-all'
+                    : 'ms-status-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 transition-all';
+            });
+
+            const filtered = appState.milestones.filter(m => {
+                const catMatch = msCategoryFilter === 'All' || m.category === msCategoryFilter;
+                const statusMatch = msStatusFilter === 'All' || (msStatusFilter === 'Completed' ? m.completed : !m.completed);
+                return catMatch && statusMatch;
+            });
+
+            const list = document.getElementById('milestones-list');
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="rounded-3xl bg-white dark:bg-cardDark border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-slate-400 text-sm">No milestones match this filter. Add a new one above!</div>`;
+                return;
+            }
+
+            const catColors = {
+                'Coding & Tech': 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
+                'Projects': 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+                'Career': 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+                'Personal': 'bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300'
+            };
+            const prioColors = {
+                'High': 'text-rose-500',
+                'Medium': 'text-amber-500',
+                'Low': 'text-cyan-500'
+            };
+
+            list.innerHTML = filtered.map(m => `
+                <div class="hover-lift flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-3xl bg-white dark:bg-cardDark border ${m.completed ? 'border-emerald-500/30 opacity-80' : 'border-slate-200 dark:border-borderDark'} shadow-sm">
+                    <div class="flex items-start gap-3.5">
+                        <input type="checkbox" ${m.completed ? 'checked' : ''} onchange="toggleMilestone('${m.id}')" class="mt-1 w-5 h-5 rounded-lg accent-violet-600 cursor-pointer shrink-0">
+                        <div>
+                            <h4 class="font-bold text-base ${m.completed ? 'line-through text-slate-400' : ''}">${escapeHTML(m.title)}</h4>
+                            <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${catColors[m.category] || catColors['Coding & Tech']}">${m.category}</span>
+                                <span class="text-xs font-bold ${prioColors[m.priority] || ''}">● ${m.priority}</span>
+                                ${m.date ? `<span class="text-xs text-slate-400 font-medium">📅 ${m.date}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end gap-2">
+                        ${m.completed ? '<span class="px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs font-bold">+100 XP</span>' : ''}
+                        <button onclick="deleteMilestone('${m.id}')" class="p-2 rounded-xl text-slate-400 hover:bg-rose-500/10 hover:text-rose-500 transition-colors" title="Delete Milestone">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderProjects() {
+            const grid = document.getElementById('projects-grid');
+            if (appState.projects.length === 0) {
+                grid.innerHTML = `<div class="col-span-full rounded-3xl bg-white dark:bg-cardDark border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-slate-400 text-sm">Your Project Vault is empty. Click "+ New Project" to add one!</div>`;
+                return;
+            }
+
+            const statusStyles = {
+                'Idea': 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+                'In Progress': 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
+                'Shipped': 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
+            };
+            const topBars = {
+                'Idea': 'from-slate-400 to-slate-500',
+                'In Progress': 'from-amber-400 to-orange-500',
+                'Shipped': 'from-emerald-400 to-cyan-500'
+            };
+
+            grid.innerHTML = appState.projects.map(p => `
+                <div class="hover-lift rounded-3xl bg-white dark:bg-cardDark border border-slate-200 dark:border-borderDark overflow-hidden shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="h-2 w-full bg-gradient-to-r ${topBars[p.status] || topBars['Idea']}"></div>
+                        <div class="p-5">
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                <h3 class="font-display font-bold text-lg leading-snug">${escapeHTML(p.title)}</h3>
+                                <button onclick="deleteProject('${p.id}')" class="text-slate-400 hover:text-rose-500 text-sm p-1 transition-colors" title="Delete Project">✕</button>
+                            </div>
+                            <p class="text-sm text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">${escapeHTML(p.description)}</p>
+                            <div class="flex flex-wrap gap-1.5 mb-4">
+                                ${p.stack.map(tag => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">${escapeHTML(tag)}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${statusStyles[p.status]}">${p.status}</span>
+                        <button onclick="cycleProjectStatus('${p.id}')" class="text-xs font-bold text-violet-600 dark:text-violet-400 hover:underline">
+                            Cycle Status ↻
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderNotes() {
+            const grid = document.getElementById('notes-grid');
+            if (appState.notes.length === 0) {
+                grid.innerHTML = `<div class="col-span-full rounded-3xl bg-white dark:bg-cardDark border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-slate-400 text-sm">No notes pinned yet. Record a win above!</div>`;
+                return;
+            }
+
+            const cardThemes = {
+                violet: 'bg-violet-500/10 border-violet-500/30 dark:bg-violet-500/15',
+                rose: 'bg-rose-500/10 border-rose-500/30 dark:bg-rose-500/15',
+                amber: 'bg-amber-400/15 border-amber-400/40 dark:bg-amber-500/15',
+                cyan: 'bg-cyan-500/10 border-cyan-500/30 dark:bg-cyan-500/15'
+            };
+
+            grid.innerHTML = appState.notes.map(n => `
+                <div class="hover-lift rounded-3xl p-5 border ${cardThemes[n.color] || cardThemes.violet} flex flex-col justify-between min-h-[140px]">
+                    <p class="text-sm font-semibold leading-relaxed mb-4">${escapeHTML(n.text)}</p>
+                    <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-medium">
+                        <span>🕒 ${n.timestamp}</span>
+                        <button onclick="deleteNote('${n.id}')" class="hover:text-rose-500 font-bold px-2 py-1 rounded-lg transition-colors">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAll() {
+            renderDashboard();
+            renderMilestones();
+            renderProjects();
+            renderNotes();
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /* 5. INTERACTIVE ACTIONS                                                     */
+        /* -------------------------------------------------------------------------- */
+        function escapeHTML(str) {
+            return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        // Priorities
+        window.togglePriority = function(id) {
+            const p = appState.priorities.find(item => item.id === id);
+            if (p) {
+                p.done = !p.done;
+                saveState();
+                renderDashboard();
+                if (p.done) showToast('Priority checked off! +25 XP', 'violet');
+            }
+        };
+
+        window.deletePriority = function(id) {
+            appState.priorities = appState.priorities.filter(item => item.id !== id);
+            saveState();
+            renderDashboard();
+        };
+
+        // Milestones
+        window.toggleMilestone = function(id) {
+            const m = appState.milestones.find(item => item.id === id);
+            if (m) {
+                m.completed = !m.completed;
+                saveState();
+                renderAll();
+                if (m.completed) {
+                    triggerConfetti();
+                    showToast(`Milestone Completed! +100 Legacy XP 🎉`, 'violet');
+                }
+            }
+        };
+
+        window.deleteMilestone = function(id) {
+            appState.milestones = appState.milestones.filter(item => item.id !== id);
+            saveState();
+            renderAll();
+            showToast('Milestone removed', 'rose');
+        };
+
+        // Projects
+        window.cycleProjectStatus = function(id) {
+            const order = ['Idea', 'In Progress', 'Shipped'];
+            const p = appState.projects.find(item => item.id === id);
+            if (p) {
+                const nextIdx = (order.indexOf(p.status) + 1) % order.length;
+                p.status = order[nextIdx];
+                saveState();
+                renderAll();
+                if (p.status === 'Shipped') {
+                    triggerConfetti();
+                    showToast(`Project Shipped! +150 Legacy XP 🚀`, 'cyan');
+                } else {
+                    showToast(`Status updated to "${p.status}"`, 'amber');
+                }
+            }
+        };
+
+        window.deleteProject = function(id) {
+            appState.projects = appState.projects.filter(item => item.id !== id);
+            saveState();
+            renderAll();
+            showToast('Project deleted from vault', 'rose');
+        };
+
+        // Notes
+        window.deleteNote = function(id) {
+            appState.notes = appState.notes.filter(item => item.id !== id);
+            saveState();
+            renderNotes();
+        };
+
+        /* -------------------------------------------------------------------------- */
+        /* 6. DEEP FOCUS TIMER LOGIC                                                  */
+        /* -------------------------------------------------------------------------- */
+        const RING_RADIUS = 96;
+        const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+        const timerRing = document.getElementById('timer-ring');
+        timerRing.style.strokeDasharray = `${RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`;
+
+        let timerTotalSeconds = 25 * 60;
+        let timerRemainingSeconds = 25 * 60;
+        let timerInterval = null;
+        let timerPresetMinutes = 25;
+
+        function updateTimerUI() {
+            const mins = Math.floor(timerRemainingSeconds / 60);
+            const secs = timerRemainingSeconds % 60;
+            document.getElementById('timer-display').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            const progress = timerRemainingSeconds / timerTotalSeconds;
+            const offset = RING_CIRCUMFERENCE * (1 - progress);
+            timerRing.style.strokeDashoffset = offset;
+
+            document.getElementById('timer-log-mins').textContent = timerPresetMinutes;
+        }
+
+        function setTimerPreset(mins, label) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerPresetMinutes = mins;
+            timerTotalSeconds = mins * 60;
+            timerRemainingSeconds = mins * 60;
+            document.getElementById('timer-mode-label').textContent = label;
+            document.getElementById('timer-start-btn').textContent = '▶ Start Session';
+
+            document.querySelectorAll('.timer-preset-btn').forEach(btn => {
+                const active = Number(btn.dataset.mins) === mins;
+                btn.className = active
+                    ? 'timer-preset-btn px-4 py-2 rounded-2xl text-xs font-bold bg-violet-600 text-white shadow-md transition-all'
+                    : 'timer-preset-btn px-4 py-2 rounded-2xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all';
+            });
+            updateTimerUI();
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-start-btn');
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                btn.textContent = '▶ Resume Session';
+            } else {
+                btn.textContent = '⏸ Pause Session';
+                timerInterval = setInterval(() => {
+                    if (timerRemainingSeconds > 0) {
+                        timerRemainingSeconds--;
+                        updateTimerUI();
+                    } else {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                        btn.textContent = '▶ Start Session';
+                        logFocusSession();
+                    }
+                }, 1000);
+            }
+        }
+
+        function logFocusSession() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            document.getElementById('timer-start-btn').textContent = '▶ Start Session';
+            appState.focusMinutes += timerPresetMinutes;
+            saveState();
+            renderDashboard();
+            triggerConfetti();
+            showToast(`Logged +${timerPresetMinutes} Focus Minutes! (+${timerPresetMinutes * 2} XP) 🔥`, 'cyan');
+            timerRemainingSeconds = timerTotalSeconds;
+            updateTimerUI();
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /* 7. EVENT LISTENERS & INITIALIZATION                                        */
+        /* -------------------------------------------------------------------------- */
+        document.addEventListener('DOMContentLoaded', () => {
+            applyTheme();
+            renderAll();
+            switchView('dashboard');
+            setTimerPreset(25, '25m Sprint');
+
+            // Navigation clicks
+            document.querySelectorAll('.nav-btn, .mob-nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchView(btn.dataset.view));
+            });
+
+            // Theme toggles
+            document.getElementById('theme-toggle-desktop').addEventListener('click', toggleTheme);
+            document.getElementById('theme-toggle-mobile').addEventListener('click', toggleTheme);
+
+            // Motto editing
+            document.getElementById('edit-motto-btn').addEventListener('click', () => {
+                document.getElementById('motto-input').value = appState.motto;
+                document.getElementById('motto-edit-box').classList.remove('hidden');
+            });
+            document.getElementById('cancel-motto-btn').addEventListener('click', () => {
+                document.getElementById('motto-edit-box').classList.add('hidden');
+            });
+            document.getElementById('save-motto-btn').addEventListener('click', () => {
+                const val = document.getElementById('motto-input').value.trim();
+                if (val) {
+                    appState.motto = val;
+                    saveState();
+                    renderDashboard();
+                    showToast('Personal motto updated!', 'violet');
+                }
+                document.getElementById('motto-edit-box').classList.add('hidden');
+            });
+
+            // Add Priority
+            document.getElementById('priority-form').addEventListener('submit', e => {
+                e.preventDefault();
+                const input = document.getElementById('priority-input');
+                const text = input.value.trim();
+                if (!text || appState.priorities.length >= 3) return;
+                appState.priorities.push({ id: 'p_' + Date.now(), text, done: false });
+                input.value = '';
+                saveState();
+                renderDashboard();
+            });
+
+            // Add Milestone
+            document.getElementById('milestone-form').addEventListener('submit', e => {
+                e.preventDefault();
+                const title = document.getElementById('ms-title').value.trim();
+                const category = document.getElementById('ms-category').value;
+                const priority = document.getElementById('ms-priority').value;
+                const date = document.getElementById('ms-date').value;
+                if (!title) return;
+
+                appState.milestones.unshift({
+                    id: 'm_' + Date.now(),
+                    title,
+                    category,
+                    priority,
+                    date,
+                    completed: false
+                });
+                e.target.reset();
+                saveState();
+                renderAll();
+                showToast('Milestone added to roadmap!', 'violet');
+            });
+
+            // Milestone Filters
+            document.querySelectorAll('.ms-cat-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    msCategoryFilter = btn.dataset.cat;
+                    renderMilestones();
+                });
+            });
+            document.querySelectorAll('.ms-status-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    msStatusFilter = btn.dataset.status;
+                    renderMilestones();
+                });
+            });
+
+            // Project Vault Form
+            const projForm = document.getElementById('project-form');
+            document.getElementById('toggle-project-form-btn').addEventListener('click', () => {
+                projForm.classList.toggle('hidden');
+            });
+            document.getElementById('cancel-project-btn').addEventListener('click', () => {
+                projForm.classList.add('hidden');
+            });
+            projForm.addEventListener('submit', e => {
+                e.preventDefault();
+                const title = document.getElementById('proj-title').value.trim();
+                const stackRaw = document.getElementById('proj-stack').value.trim();
+                const description = document.getElementById('proj-desc').value.trim();
+                const status = document.getElementById('proj-status').value;
+                if (!title || !description) return;
+
+                const stack = stackRaw.split(',').map(s => s.trim()).filter(Boolean);
+                appState.projects.unshift({
+                    id: 'pr_' + Date.now(),
+                    title,
+                    description,
+                    stack: stack.length ? stack : ['Code'],
+                    status
+                });
+                e.target.reset();
+                projForm.classList.add('hidden');
+                saveState();
+                renderAll();
+                showToast('Project added to your Vault!', 'amber');
+            });
+
+            // Timer Controls
+            document.querySelectorAll('.timer-preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => setTimerPreset(Number(btn.dataset.mins), btn.dataset.label));
+            });
+            document.getElementById('timer-start-btn').addEventListener('click', toggleTimer);
+            document.getElementById('timer-reset-btn').addEventListener('click', () => {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                timerRemainingSeconds = timerTotalSeconds;
+                document.getElementById('timer-start-btn').textContent = '▶ Start Session';
+                updateTimerUI();
+            });
+            document.getElementById('timer-log-btn').addEventListener('click', logFocusSession);
+
+            // Notes Color Picker & Form
+            document.querySelectorAll('.note-color-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedNoteColor = btn.dataset.color;
+                    document.querySelectorAll('.note-color-btn').forEach(b => {
+                        b.classList.remove('ring-2', 'ring-offset-2', 'ring-violet-500', 'ring-rose-500', 'ring-amber-400', 'ring-cyan-500', 'dark:ring-offset-cardDark');
+                    });
+                    btn.classList.add('ring-2', 'ring-offset-2', 'dark:ring-offset-cardDark', `ring-${selectedNoteColor}-${selectedNoteColor === 'amber' ? '400' : '500'}`);
+                });
+            });
+
+            document.getElementById('note-form').addEventListener('submit', e => {
+                e.preventDefault();
+                const textEl = document.getElementById('note-text');
+                const text = textEl.value.trim();
+                if (!text) return;
+
+                const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                appState.notes.unshift({
+                    id: 'n_' + Date.now(),
+                    text,
+                    color: selectedNoteColor,
+                    timestamp: `Today, ${now}`
+                });
+                textEl.value = '';
+                saveState();
+                renderNotes();
+                showToast('Note pinned to your wall!', 'violet');
+            });
+        });
+    </script>
+</body>
+</html>

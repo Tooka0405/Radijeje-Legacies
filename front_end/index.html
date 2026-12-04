@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radijeje Legacies — CS Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .gradient-text {
+      background: linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #f97316 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gradient-btn {
+      background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 50%, #f97316 100%);
+    }
+    .gradient-btn:hover {
+      filter: brightness(1.08);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans min-h-screen transition-colors duration-200">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl gradient-btn flex items-center justify-center text-white font-extrabold text-lg shadow-lg shadow-pink-500/20">
+          R
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg tracking-tight leading-none">
+            Radijeje <span class="gradient-text">Legacies</span>
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 font-mono">Year 3 CS Command Center</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <!-- API Connection Status Pill -->
+        <div id="api-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+          <span id="api-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="api-text">Checking API...</span>
+          <button type="button" onclick="loadMilestones()" class="underline hover:opacity-80 ml-1">Sync</button>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button type="button" onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-sm font-semibold transition" title="Toggle Dark/Light Theme">
+          <span id="theme-icon">☀️</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Sidebar Navigation -->
+    <aside class="lg:col-span-3 space-y-2">
+      <nav class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
+        <button type="button" data-nav="dashboard" onclick="switchView('dashboard')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold bg-purple-600 text-white shadow-md shadow-purple-500/20">
+          <span>🚀 Dashboard</span>
+        </button>
+        <button type="button" data-nav="milestones" onclick="switchView('milestones')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <span>🎯 Milestones & Roadmap</span>
+          <span id="nav-milestone-count" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 font-mono">0</span>
+        </button>
+        <button type="button" data-nav="projects" onclick="switchView('projects')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <span>💻 Project Vault</span>
+        </button>
+        <button type="button" data-nav="focus" onclick="switchView('focus')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <span>⏱️ Deep Focus Timer</span>
+        </button>
+        <button type="button" data-nav="notes" onclick="switchView('notes')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <span>📝 Legacy Notes</span>
+        </button>
+      </nav>
+
+      <!-- XP Summary Card -->
+      <div class="bg-gradient-to-br from-purple-600 via-pink-600 to-orange-500 rounded-2xl p-5 text-white shadow-lg">
+        <p class="text-xs uppercase tracking-wider font-bold opacity-80">Legacy Level</p>
+        <div class="flex items-end justify-between mt-1">
+          <h2 id="xp-level" class="text-3xl font-extrabold">Level 1</h2>
+          <span id="xp-points" class="font-mono text-sm font-bold bg-black/25 px-2.5 py-1 rounded-lg">0 XP</span>
+        </div>
+        <div class="w-full bg-black/25 h-2 rounded-full mt-3 overflow-hidden">
+          <div id="xp-bar" class="bg-white h-full rounded-full transition-all duration-300" style="width: 10%"></div>
+        </div>
+        <p class="text-xs mt-2 opacity-90">+100 XP per completed milestone</p>
+      </div>
+    </aside>
+
+    <!-- Main Content Views -->
+    <main class="lg:col-span-9 space-y-6">
+
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="view-dashboard" class="view-section space-y-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-extrabold">Welcome back, Builder 👋</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Ship clean code, master systems, and build your third-year legacy.</p>
+          </div>
+          <button type="button" onclick="openMilestoneModal()" class="gradient-btn text-white font-bold text-sm px-5 py-3 rounded-xl shadow-lg shadow-pink-500/25 shrink-0">
+            + New Milestone
+          </button>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <p class="text-xs font-bold uppercase text-slate-400">Completed Milestones</p>
+            <p id="stat-completed" class="text-3xl font-extrabold mt-1 text-emerald-500">0 / 0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <p class="text-xs font-bold uppercase text-slate-400">Completion Rate</p>
+            <p id="stat-rate" class="text-3xl font-extrabold mt-1 text-purple-500">0%</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <p class="text-xs font-bold uppercase text-slate-400">Focus Sessions</p>
+            <p id="stat-sessions" class="text-3xl font-extrabold mt-1 text-orange-500">0</p>
+          </div>
+        </div>
+
+        <!-- Recent Milestones Preview -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-lg">Active Roadmap</h3>
+            <button type="button" onclick="switchView('milestones')" class="text-xs font-bold text-purple-500 hover:underline">View All →</button>
+          </div>
+          <div id="dashboard-milestone-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: MILESTONES -->
+      <section id="view-milestones" class="view-section hidden space-y-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-extrabold">Milestones & Roadmap</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Synced directly with your Python FastAPI + SQLite database.</p>
+          </div>
+          <button type="button" onclick="openMilestoneModal()" class="gradient-btn text-white font-bold text-sm px-5 py-3 rounded-xl shadow-lg shadow-pink-500/25">
+            + New Milestone
+          </button>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="setFilter('All')" class="filter-pill px-4 py-1.5 rounded-full text-xs font-bold bg-purple-600 text-white">All</button>
+          <button type="button" onclick="setFilter('Backend')" class="filter-pill px-4 py-1.5 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800">Backend</button>
+          <button type="button" onclick="setFilter('Full-Stack')" class="filter-pill px-4 py-1.5 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800">Full-Stack</button>
+          <button type="button" onclick="setFilter('Frontend')" class="filter-pill px-4 py-1.5 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800">Frontend</button>
+          <button type="button" onclick="setFilter('Systems')" class="filter-pill px-4 py-1.5 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800">Systems</button>
+          <button type="button" onclick="setFilter('CS Core')" class="filter-pill px-4 py-1.5 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800">CS Core</button>
+        </div>
+
+        <!-- Milestones List -->
+        <div id="milestones-list" class="space-y-3"></div>
+      </section>
+
+      <!-- VIEW 3: PROJECTS -->
+      <section id="view-projects" class="view-section hidden space-y-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800">
+          <h2 class="text-2xl font-extrabold">Project Vault</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Track your third-year portfolio builds from idea to deployment.</p>
+          <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: DEEP FOCUS TIMER -->
+      <section id="view-focus" class="view-section hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-800 text-center max-w-lg mx-auto space-y-6">
+          <h2 class="text-2xl font-extrabold">Deep Focus Timer</h2>
+          <div class="flex justify-center gap-2">
+            <button type="button" onclick="setTimerPreset(25)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-purple-600 hover:text-white">25m Pomodoro</button>
+            <button type="button" onclick="setTimerPreset(45)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-purple-600 hover:text-white">45m Deep Work</button>
+            <button type="button" onclick="setTimerPreset(15)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-purple-600 hover:text-white">15m Sprint</button>
+          </div>
+          <div id="timer-display" class="text-6xl font-mono font-extrabold gradient-text py-4">25:00</div>
+          <div class="flex justify-center gap-3">
+            <button type="button" id="timer-start-btn" onclick="toggleTimer()" class="gradient-btn text-white font-bold px-6 py-3 rounded-xl">Start</button>
+            <button type="button" onclick="resetTimer()" class="px-6 py-3 rounded-xl font-bold bg-slate-200 dark:bg-slate-800">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: LEGACY NOTES -->
+      <section id="view-notes" class="view-section hidden space-y-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 space-y-4">
+          <h2 class="text-2xl font-extrabold">Legacy Notes & Wins</h2>
+          <form onsubmit="addNote(event)" class="flex flex-col sm:flex-row gap-3">
+            <input id="note-input" type="text" required placeholder="Log a coding breakthrough, bug fix, or CS insight..." class="flex-1 px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
+            <button type="submit" class="gradient-btn text-white font-bold px-6 py-3 rounded-xl text-sm">Save Note</button>
+          </form>
+          <div id="notes-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- NEW MILESTONE MODAL -->
+  <div id="milestone-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">Add New Milestone</h3>
+        <button type="button" onclick="closeMilestoneModal()" class="text-slate-400 hover:text-slate-200 text-xl font-bold">&times;</button>
+      </div>
+      <form id="milestone-form" onsubmit="handleCreateMilestone(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Milestone Title</label>
+          <input id="milestone-title" type="text" required placeholder="e.g., Write pytest suite for FastAPI endpoints" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Category</label>
+          <select id="milestone-category" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500">
+            <option value="Backend">Backend</option>
+            <option value="Full-Stack">Full-Stack</option>
+            <option value="Frontend">Frontend</option>
+            <option value="Systems">Systems</option>
+            <option value="CS Core">CS Core</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeMilestoneModal()" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-200 dark:bg-slate-800">Cancel</button>
+          <button type="submit" id="save-milestone-btn" class="gradient-btn text-white px-5 py-2 rounded-xl text-sm font-bold">Save to Database</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://127.0.0.1:8000/api/milestones';
+    let milestones = [];
+    let currentFilter = 'All';
+    let apiConnected = false;
+
+    const defaultProjects = [
+      { id: 1, name: 'Radijeje Legacies', stack: 'FastAPI · SQLite · Tailwind', status: 'In Progress' },
+      { id: 2, name: 'Linux Log Analyzer CLI', stack: 'Python · pytest · Ruff', status: 'Idea' },
+      { id: 3, name: 'Dockerized Study Tracker', stack: 'Python · PostgreSQL · Docker', status: 'Idea' }
+    ];
+
+    let projects = JSON.parse(localStorage.getItem('rl_projects')) || defaultProjects;
+    let notes = JSON.parse(localStorage.getItem('rl_notes')) || [
+      { id: 1, text: 'Connected FastAPI + SQLite backend in VS Code!', date: 'Today' }
+    ];
+    let focusSessions = Number(localStorage.getItem('rl_sessions') || 0);
+
+    // Theme Toggle
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = html.classList.contains('dark') ? '☀️' : '🌙';
+    }
+
+    // Navigation Switcher
+    function switchView(viewName) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.nav === viewName) {
+          btn.className = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold bg-purple-600 text-white shadow-md shadow-purple-500/20';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+        }
+      });
+    }
+
+    // API Status Indicator
+    function setApiStatus(connected) {
+      apiConnected = connected;
+      const badge = document.getElementById('api-badge');
+      const dot = document.getElementById('api-dot');
+      const text = document.getElementById('api-text');
+
+      if (connected) {
+        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        text.textContent = 'FastAPI + SQLite Connected';
+      } else {
+        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        text.textContent = 'Offline (Local Mode)';
+      }
+    }
+
+    // Fetch Milestones from FastAPI
+    async function loadMilestones() {
+      try {
+        const res = await fetch(API_BASE);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        milestones = await res.json();
+        localStorage.setItem('rl_milestones', JSON.stringify(milestones));
+        setApiStatus(true);
+      } catch (err) {
+        console.warn('Backend unreachable, using local fallback:', err);
+        milestones = JSON.parse(localStorage.getItem('rl_milestones')) || [];
+        setApiStatus(false);
+      }
+      renderAll();
+    }
+
+    // Modal Controls
+    function openMilestoneModal() {
+      const modal = document.getElementById('milestone-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('milestone-title').focus();
+    }
+
+    function closeMilestoneModal() {
+      const modal = document.getElementById('milestone-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('milestone-form').reset();
+    }
+
+    // Create Milestone (POST)
+    async function handleCreateMilestone(e) {
+      e.preventDefault();
+      const titleInput = document.getElementById('milestone-title');
+      const categoryInput = document.getElementById('milestone-category');
+      const title = titleInput.value.trim();
+      const category = categoryInput.value;
+      if (!title) return;
+
+      try {
+        const res = await fetch(API_BASE, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, category, completed: false })
+        });
+        if (!res.ok) throw new Error('Failed to save');
+        const created = await res.json();
+        milestones.push(created);
+        setApiStatus(true);
+      } catch (err) {
+        console.warn('Saving locally:', err);
+        milestones.push({ id: Date.now(), title, category, completed: false });
+        setApiStatus(false);
+      }
+
+      localStorage.setItem('rl_milestones', JSON.stringify(milestones));
+      closeMilestoneModal();
+      renderAll();
+    }
+
+    // Toggle Milestone (PATCH)
+    async function toggleMilestone(id) {
+      try {
+        const res = await fetch(`${API_BASE}/${id}/toggle`, { method: 'PATCH' });
+        if (!res.ok) throw new Error('Toggle failed');
+        const updated = await res.json();
+        milestones = milestones.map(m => (m.id === id ? updated : m));
+        setApiStatus(true);
+      } catch (err) {
+        milestones = milestones.map(m => (m.id === id ? { ...m, completed: !m.completed } : m));
+        setApiStatus(false);
+      }
+      localStorage.setItem('rl_milestones', JSON.stringify(milestones));
+      renderAll();
+    }
+
+    // Delete Milestone (DELETE)
+    async function deleteMilestone(id) {
+      try {
+        const res = await fetch(`${API_BASE}/${id}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('Delete failed');
+        setApiStatus(true);
+      } catch (err) {
+        setApiStatus(false);
+      }
+      milestones = milestones.filter(m => m.id !== id);
+      localStorage.setItem('rl_milestones', JSON.stringify(milestones));
+      renderAll();
+    }
+
+    // Filter Pills
+    function setFilter(cat) {
+      currentFilter = cat;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        if (btn.textContent.trim() === cat) {
+          btn.className = 'filter-pill px-4 py-1.5 rounded-full text-xs font-bold bg-purple-600 text-white';
+        } else {
+          btn.className = 'filter-pill px-4 py-1.5 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800';
+        }
+      });
+      renderMilestones();
+    }
+
+    // Render Functions
+    function milestoneCardHTML(m) {
+      return `
+        <div class="flex items-center justify-between gap-3 p-4 rounded-xl border ${m.completed ? 'bg-emerald-500/5 border-emerald-500/30' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'}">
+          <div class="flex items-center gap-3 min-w-0">
+            <input type="checkbox" ${m.completed ? 'checked' : ''} onchange="toggleMilestone(${m.id})" class="w-5 h-5 accent-purple-600 rounded cursor-pointer shrink-0" />
+            <div class="min-w-0">
+              <p class="font-semibold text-sm truncate ${m.completed ? 'line-through text-slate-400' : ''}">${m.title}</p>
+              <span class="inline-block mt-1 text-[11px] font-mono px-2 py-0.5 rounded bg-purple-500/15 text-purple-500 font-bold">${m.category}</span>
+            </div>
+          </div>
+          <button type="button" onclick="deleteMilestone(${m.id})" class="text-xs text-slate-400 hover:text-rose-500 font-bold px-2 py-1" title="Delete">✕</button>
+        </div>
+      `;
+    }
+
+    function renderMilestones() {
+      const filtered = currentFilter === 'All'
+        ? milestones
+        : milestones.filter(m => m.category === currentFilter);
+
+      const listEl = document.getElementById('milestones-list');
+      listEl.innerHTML = filtered.length
+        ? filtered.map(milestoneCardHTML).join('')
+        : '<p class="text-sm text-slate-400 py-4">No milestones in this category yet. Click "+ New Milestone" to add one.</p>';
+
+      const dashEl = document.getElementById('dashboard-milestone-list');
+      dashEl.innerHTML = milestones.slice(0, 4).map(milestoneCardHTML).join('') || '<p class="text-sm text-slate-400">No milestones yet.</p>';
+    }
+
+    function renderStats() {
+      const total = milestones.length;
+      const done = milestones.filter(m => m.completed).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      const xp = done * 100;
+      const level = Math.floor(xp / 300) + 1;
+
+      document.getElementById('nav-milestone-count').textContent = total;
+      document.getElementById('stat-completed').textContent = `${done} / ${total}`;
+      document.getElementById('stat-rate').textContent = `${pct}%`;
+      document.getElementById('stat-sessions').textContent = focusSessions;
+      document.getElementById('xp-points').textContent = `${xp} XP`;
+      document.getElementById('xp-level').textContent = `Level ${level}`;
+      document.getElementById('xp-bar').style.width = `${Math.max(10, (xp % 300) / 3)}%`;
+    }
+
+    function renderProjects() {
+      const statuses = ['Idea', 'In Progress', 'Shipped'];
+      document.getElementById('projects-grid').innerHTML = projects.map(p => `
+        <div class="p-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-base">${p.name}</h4>
+            <button type="button" onclick="cycleProjectStatus(${p.id})" class="text-xs font-bold px-2.5 py-1 rounded-full bg-pink-500/15 text-pink-500">${p.status}</button>
+          </div>
+          <p class="text-xs font-mono text-slate-400">${p.stack}</p>
+        </div>
+      `).join('');
+    }
+
+    function cycleProjectStatus(id) {
+      const order = ['Idea', 'In Progress', 'Shipped'];
+      projects = projects.map(p => {
+        if (p.id !== id) return p;
+        const next = order[(order.indexOf(p.status) + 1) % order.length];
+        return { ...p, status: next };
+      });
+      localStorage.setItem('rl_projects', JSON.stringify(projects));
+      renderProjects();
+    }
+
+    function addNote(e) {
+      e.preventDefault();
+      const input = document.getElementById('note-input');
+      if (!input.value.trim()) return;
+      notes.unshift({ id: Date.now(), text: input.value.trim(), date: new Date().toLocaleDateString() });
+      localStorage.setItem('rl_notes', JSON.stringify(notes));
+      input.value = '';
+      renderNotes();
+    }
+
+    function renderNotes() {
+      document.getElementById('notes-grid').innerHTML = notes.map(n => `
+        <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30">
+          <p class="text-sm font-medium">${n.text}</p>
+          <p class="text-[11px] font-mono text-slate-400 mt-2">${n.date}</p>
+        </div>
+      `).join('');
+    }
+
+    // Focus Timer
+    let timerSeconds = 25 * 60;
+    let timerInterval = null;
+
+    function updateTimerUI() {
+      const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const secs = String(timerSeconds % 60).padStart(2, '0');
+      document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+    }
+
+    function setTimerPreset(mins) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      document.getElementById('timer-start-btn').textContent = 'Start';
+      timerSeconds = mins * 60;
+      updateTimerUI();
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById('timer-start-btn');
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.textContent = 'Start';
+        return;
+      }
+      btn.textContent = 'Pause';
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) {
+          timerSeconds--;
+          updateTimerUI();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          btn.textContent = 'Start';
+          focusSessions++;
+          localStorage.setItem('rl_sessions', focusSessions);
+          renderStats();
+        }
+      }, 1000);
+    }
+
+    function resetTimer() {
+      setTimerPreset(25);
+    }
+
+    function renderAll() {
+      renderMilestones();
+      renderStats();
+      renderProjects();
+      renderNotes();
+    }
+
+    // Initialize on load
+    loadMilestones();
+  </script>
+</body>
+</html>
