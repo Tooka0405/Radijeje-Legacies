@@ -5,6 +5,17 @@ import main
 client = TestClient(main.app)
 
 
+def register_and_login(username: str, password: str = "strongpassword123") -> dict:
+    creds = {"username": username, "password": password}
+    reg = client.post("/api/auth/register", json=creds)
+    assert reg.status_code == 201
+
+    login = client.post("/api/auth/login", json=creds)
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
 @pytest.fixture(autouse=True)
 def isolated_db(tmp_path, monkeypatch):
     """Give every test function a fresh, isolated SQLite database."""
@@ -15,15 +26,8 @@ def isolated_db(tmp_path, monkeypatch):
 
 @pytest.fixture
 def auth_headers():
-    """Register and log in a test user, returning Bearer headers."""
-    creds = {"username": "testbuilder", "password": "strongpassword123"}
-    reg = client.post("/api/auth/register", json=creds)
-    assert reg.status_code == 201
-
-    login = client.post("/api/auth/login", json=creds)
-    assert login.status_code == 200
-    token = login.json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
+    """Register and log in a primary test user, returning Bearer headers."""
+    return register_and_login("testbuilder")
 
 
 # --- Security & Authentication Tests ---
@@ -40,7 +44,6 @@ def test_register_hashes_password_and_blocks_duplicates():
     assert res1.json()["username"] == "alice_cs"
     assert "password" not in res1.json()
 
-    # Verify SQLite stores a salted bcrypt hash, never plaintext
     with main.get_db() as conn:
         row = conn.execute(
             "SELECT hashed_password FROM users WHERE username = ?", ("alice_cs",)
@@ -48,7 +51,6 @@ def test_register_hashes_password_and_blocks_duplicates():
         assert row["hashed_password"] != "secretpassword"
         assert row["hashed_password"].startswith("$2b$")
 
-    # Duplicate username must fail with 400
     res2 = client.post("/api/auth/register", json=creds)
     assert res2.status_code == 400
 
@@ -75,7 +77,7 @@ def test_get_current_user_and_reject_tampered_token(auth_headers):
     assert client.get("/api/auth/me", headers=tampered).status_code == 401
 
 
-# --- Protected Relational CRUD Tests ---
+# --- Relational CRUD Tests ---
 def test_get_seeded_milestones(auth_headers):
     response = client.get("/api/milestones", headers=auth_headers)
     assert response.status_code == 200
@@ -175,3 +177,91 @@ def test_create_and_delete_note(auth_headers):
 
     del_res = client.delete(f"/api/notes/{note['id']}", headers=auth_headers)
     assert del_res.status_code == 204
+
+
+# --- Per-User Data Isolation & IDOR Protection Tests ---
+def test_user_data_is_isolated_across_accounts():
+    alice_headers = register_and_login("alice_iso")
+    bob_headers = register_and_login("bob_iso")
+
+    client.post(
+        "/api/projects",
+        json={"name": "Alice Kernel Module", "stack": "C · Linux"},
+        headers=alice_headers,
+    )
+    client.post(
+        "/api/milestones",
+        json={"title": "Write char device driver", "category": "Systems"},
+        headers=alice_headers,
+    )
+    client.post(
+        "/api/notes",
+        json={"text": "Alice private debug log"},
+        headers=alice_headers,
+    )
+
+    bob_projects = [p["name"] for p in client.get("/api/projects", headers=bob_headers).json()]
+    bob_milestones = [m["title"] for m in client.get("/api/milestones", headers=bob_headers).json()]
+    bob_notes = [n["text"] for n in client.get("/api/notes", headers=bob_headers).json()]
+
+    assert "Alice Kernel Module" not in bob_projects
+    assert "Write char device driver" not in bob_milestones
+    assert "Alice private debug log" not in bob_notes
+    assert len(bob_projects) == 3
+    assert len(bob_milestones) == 2
+    assert len(bob_notes) == 1
+
+
+def test_cross_user_mutation_and_deletion_returns_404():
+    alice_headers = register_and_login("alice_guard")
+    bob_headers = register_and_login("bob_guard")
+
+    alice_proj = client.post(
+        "/api/projects",
+        json={"name": "Alice Secret Project", "stack": "Rust"},
+        headers=alice_headers,
+    ).json()
+    alice_ms = client.post(
+        "/api/milestones",
+        json={"title": "Alice Secret Task", "category": "Backend"},
+        headers=alice_headers,
+    ).json()
+    alice_note = client.post(
+        "/api/notes",
+        json={"text": "Alice Secret Note"},
+        headers=alice_headers,
+    ).json()
+
+    # Bob cannot toggle, cycle, or delete any of Alice's records
+    assert client.patch(f"/api/milestones/{alice_ms['id']}/toggle", headers=bob_headers).status_code == 404
+    assert client.delete(f"/api/milestones/{alice_ms['id']}", headers=bob_headers).status_code == 404
+    assert client.patch(f"/api/projects/{alice_proj['id']}/status", headers=bob_headers).status_code == 404
+    assert client.delete(f"/api/projects/{alice_proj['id']}", headers=bob_headers).status_code == 404
+    assert client.delete(f"/api/notes/{alice_note['id']}", headers=bob_headers).status_code == 404
+
+    # Confirm Alice's records remain completely intact
+    assert any(m["id"] == alice_ms["id"] for m in client.get("/api/milestones", headers=alice_headers).json())
+    assert any(p["id"] == alice_proj["id"] for p in client.get("/api/projects", headers=alice_headers).json())
+    assert any(n["id"] == alice_note["id"] for n in client.get("/api/notes", headers=alice_headers).json())
+
+
+def test_cross_user_project_linking_idor_blocked():
+    alice_headers = register_and_login("alice_idor")
+    bob_headers = register_and_login("bob_idor")
+
+    alice_proj = client.post(
+        "/api/projects",
+        json={"name": "Alice Private Repo", "stack": "Go"},
+        headers=alice_headers,
+    ).json()
+
+    res = client.post(
+        "/api/milestones",
+        json={
+            "title": "Hijack Alice project link",
+            "category": "Backend",
+            "project_id": alice_proj["id"],
+        },
+        headers=bob_headers,
+    )
+    assert res.status_code == 404

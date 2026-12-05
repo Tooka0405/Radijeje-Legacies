@@ -509,12 +509,19 @@
       }
     }
 
-    function logoutUser(openModal = false) {
+   function logoutUser(openModal = false) {
       authToken = '';
       currentUser = '';
+      milestones = [];
+      projects = [];
+      notes = [];
       localStorage.removeItem('rl_token');
       localStorage.removeItem('rl_username');
+      localStorage.removeItem('rl_milestones');
+      localStorage.removeItem('rl_projects');
+      localStorage.removeItem('rl_notes');
       updateAuthUI();
+      renderAll();
       setApiStatus('auth_required');
       if (openModal) {
         openAuthModal('login', 'Signed out. Sign in again to access the API.');
