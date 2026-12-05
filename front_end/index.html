@@ -52,12 +52,19 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 sm:gap-3">
         <!-- API Connection Status Pill -->
-        <div id="api-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+        <div id="api-badge" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
           <span id="api-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
           <span id="api-text">Checking API...</span>
           <button type="button" onclick="syncAllData()" class="underline hover:opacity-80 ml-1">Sync</button>
+        </div>
+
+        <!-- Account / Auth Pill -->
+        <div id="auth-controls" class="flex items-center gap-2">
+          <button type="button" onclick="openAuthModal('login')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-purple-600 text-white hover:bg-purple-500 transition shadow-sm">
+            Sign In
+          </button>
         </div>
 
         <!-- Theme Toggle -->
@@ -110,11 +117,23 @@
     <!-- Main Content Views -->
     <main class="lg:col-span-9 space-y-6">
 
+      <!-- Auth Banner (shown when backend is online but user is signed out) -->
+      <div id="auth-banner" class="hidden bg-purple-500/10 border border-purple-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-sm">
+          <span class="font-bold text-purple-500">🔒 JWT Protected API:</span>
+          <span class="text-slate-600 dark:text-slate-300">Sign in or create an account to sync milestones, projects, and notes with SQLite.</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openAuthModal('login')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-purple-600 text-white hover:bg-purple-500">Sign In</button>
+          <button type="button" onclick="openAuthModal('register')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:opacity-90">Create Account</button>
+        </div>
+      </div>
+
       <!-- VIEW 1: DASHBOARD -->
       <section id="view-dashboard" class="view-section space-y-6">
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 class="text-2xl font-extrabold">Welcome back, Builder 👋</h2>
+            <h2 id="welcome-heading" class="text-2xl font-extrabold">Welcome back, Builder 👋</h2>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Ship clean code, master systems, and build your third-year legacy.</p>
           </div>
           <button type="button" onclick="openMilestoneModal()" class="gradient-btn text-white font-bold text-sm px-5 py-3 rounded-xl shadow-lg shadow-pink-500/25 shrink-0">
@@ -153,7 +172,7 @@
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 class="text-2xl font-extrabold">Milestones & Roadmap</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400">Relational SQLite persistence with linked Project Vault tags.</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400">JWT-protected SQLite persistence with linked Project Vault tags.</p>
           </div>
           <button type="button" onclick="openMilestoneModal()" class="gradient-btn text-white font-bold text-sm px-5 py-3 rounded-xl shadow-lg shadow-pink-500/25">
             + New Milestone
@@ -185,7 +204,7 @@
           <!-- Create Project Form -->
           <form onsubmit="handleCreateProject(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <input id="project-name" type="text" required placeholder="Project name (e.g., Linux Log Analyzer)" class="sm:col-span-5 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
-            <input id="project-stack" type="text" required placeholder="Tech stack (e.g., Python · Docker)" class="sm:col-span-5 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
+            <input id="project-stack" type="text" required placeholder="Tech stack (e.g., Python · Ruff)" class="sm:col-span-5 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
             <button type="submit" class="sm:col-span-2 gradient-btn text-white font-bold py-2.5 px-4 rounded-xl text-sm">+ Add</button>
           </form>
 
@@ -228,6 +247,45 @@
     </main>
   </div>
 
+  <!-- AUTHENTICATION MODAL (LOGIN / REGISTER) -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="auth-modal-title" class="text-xl font-extrabold">Sign In to Radijeje Legacies</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Authenticate to unlock your FastAPI + SQLite workspace.</p>
+        </div>
+        <button type="button" onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-200 text-xl font-bold">&times;</button>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+        <button type="button" id="tab-login" onclick="setAuthMode('login')" class="py-2 rounded-lg text-xs font-bold bg-purple-600 text-white transition">
+          Sign In
+        </button>
+        <button type="button" id="tab-register" onclick="setAuthMode('register')" class="py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-300 transition">
+          Create Account
+        </button>
+      </div>
+
+      <div id="auth-feedback" class="hidden text-xs font-semibold px-3.5 py-2.5 rounded-xl"></div>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Username</label>
+          <input id="auth-username" type="text" required minlength="3" maxlength="50" autocomplete="username" placeholder="e.g., builder_cs" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Password</label>
+          <input id="auth-password" type="password" required minlength="6" maxlength="72" autocomplete="current-password" placeholder="Minimum 6 characters" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
+        </div>
+        <button type="submit" id="auth-submit-btn" class="w-full gradient-btn text-white py-3 rounded-xl text-sm font-bold shadow-lg shadow-pink-500/25">
+          Sign In & Sync
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- NEW MILESTONE MODAL -->
   <div id="milestone-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
     <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
@@ -238,7 +296,7 @@
       <form id="milestone-form" onsubmit="handleCreateMilestone(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Milestone Title</label>
-          <input id="milestone-title" type="text" required placeholder="e.g., Containerize backend with Docker" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
+          <input id="milestone-title" type="text" required placeholder="e.g., Add milestone due dates and priorities" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-purple-500" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -274,6 +332,10 @@
     let currentFilter = 'All';
     let focusSessions = Number(localStorage.getItem('rl_sessions') || 0);
 
+    let authToken = localStorage.getItem('rl_token') || '';
+    let currentUser = localStorage.getItem('rl_username') || '';
+    let authMode = 'login';
+
     function escapeHTML(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -304,31 +366,218 @@
       });
     }
 
-    // API Status Indicator
-    function setApiStatus(connected) {
-      const badge = document.getElementById('api-badge');
-      const dot = document.getElementById('api-dot');
-      const text = document.getElementById('api-text');
+    // --- AUTHENTICATION STATE & MODAL ---
+    function authHeaders(extra = {}) {
+      const headers = { ...extra };
+      if (authToken) {
+        headers['Authorization'] = `Bearer ${authToken}`;
+      }
+      return headers;
+    }
 
-      if (connected) {
-        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-        text.textContent = 'FastAPI + SQLite Connected';
+    function updateAuthUI() {
+      const controls = document.getElementById('auth-controls');
+      const welcome = document.getElementById('welcome-heading');
+
+      if (authToken && currentUser) {
+        controls.innerHTML = `
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-xs font-semibold">
+            <span class="text-purple-500 font-bold">@${escapeHTML(currentUser)}</span>
+            <button type="button" onclick="logoutUser(true)" class="text-slate-500 hover:text-rose-500 font-bold ml-1">Sign Out</button>
+          </div>
+        `;
+        welcome.textContent = `Welcome back, ${currentUser} 👋`;
       } else {
-        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30';
-        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-        text.textContent = 'Offline (Local Mode)';
+        controls.innerHTML = `
+          <button type="button" onclick="openAuthModal('login')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-purple-600 text-white hover:bg-purple-500 transition shadow-sm">
+            Sign In
+          </button>
+        `;
+        welcome.textContent = 'Welcome back, Builder 👋';
       }
     }
 
-    // Sync All Resources (Milestones, Projects, Notes)
-    async function syncAllData() {
+    function setAuthMode(mode) {
+      authMode = mode;
+      const title = document.getElementById('auth-modal-title');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const tabLogin = document.getElementById('tab-login');
+      const tabRegister = document.getElementById('tab-register');
+      const passInput = document.getElementById('auth-password');
+
+      hideAuthFeedback();
+
+      if (mode === 'login') {
+        title.textContent = 'Sign In to Radijeje Legacies';
+        submitBtn.textContent = 'Sign In & Sync';
+        passInput.setAttribute('autocomplete', 'current-password');
+        tabLogin.className = 'py-2 rounded-lg text-xs font-bold bg-purple-600 text-white transition';
+        tabRegister.className = 'py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-300 transition';
+      } else {
+        title.textContent = 'Create Your Builder Account';
+        submitBtn.textContent = 'Register & Sign In';
+        passInput.setAttribute('autocomplete', 'new-password');
+        tabRegister.className = 'py-2 rounded-lg text-xs font-bold bg-purple-600 text-white transition';
+        tabLogin.className = 'py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-300 transition';
+      }
+    }
+
+    function openAuthModal(mode = 'login', message = '') {
+      setAuthMode(mode);
+      if (message) {
+        showAuthFeedback(message, true);
+      }
+      const modal = document.getElementById('auth-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('auth-username').focus();
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('auth-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      hideAuthFeedback();
+    }
+
+    function showAuthFeedback(msg, isError = true) {
+      const el = document.getElementById('auth-feedback');
+      el.textContent = msg;
+      el.className = isError
+        ? 'text-xs font-semibold px-3.5 py-2.5 rounded-xl bg-rose-500/15 text-rose-500 border border-rose-500/30'
+        : 'text-xs font-semibold px-3.5 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-500 border border-emerald-500/30';
+    }
+
+    function hideAuthFeedback() {
+      const el = document.getElementById('auth-feedback');
+      el.className = 'hidden';
+      el.textContent = '';
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const submitBtn = document.getElementById('auth-submit-btn');
+
+      if (!username || !password) return;
+      submitBtn.disabled = true;
+      hideAuthFeedback();
+
       try {
+        if (authMode === 'register') {
+          const regRes = await fetch(`${API_ROOT}/auth/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+          });
+          if (!regRes.ok) {
+            const errData = await regRes.json().catch(() => ({}));
+            throw new Error(errData.detail || 'Registration failed');
+          }
+        }
+
+        const loginRes = await fetch(`${API_ROOT}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+
+        if (!loginRes.ok) {
+          const errData = await loginRes.json().catch(() => ({}));
+          throw new Error(errData.detail || 'Invalid username or password');
+        }
+
+        const data = await loginRes.json();
+        authToken = data.access_token;
+        currentUser = data.username;
+        localStorage.setItem('rl_token', authToken);
+        localStorage.setItem('rl_username', currentUser);
+
+        document.getElementById('auth-form').reset();
+        updateAuthUI();
+        closeAuthModal();
+        await syncAllData();
+      } catch (err) {
+        if (err instanceof TypeError) {
+          showAuthFeedback('Cannot reach FastAPI server on http://127.0.0.1:8000. Start Uvicorn first.', true);
+        } else {
+          showAuthFeedback(err.message, true);
+        }
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    function logoutUser(openModal = false) {
+      authToken = '';
+      currentUser = '';
+      localStorage.removeItem('rl_token');
+      localStorage.removeItem('rl_username');
+      updateAuthUI();
+      setApiStatus('auth_required');
+      if (openModal) {
+        openAuthModal('login', 'Signed out. Sign in again to access the API.');
+      }
+    }
+
+    // API Status Indicator
+    function setApiStatus(state) {
+      const badge = document.getElementById('api-badge');
+      const dot = document.getElementById('api-dot');
+      const text = document.getElementById('api-text');
+      const banner = document.getElementById('auth-banner');
+
+      if (state === 'connected') {
+        badge.className = 'hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        text.textContent = 'JWT + SQLite Connected';
+        banner.classList.add('hidden');
+      } else if (state === 'auth_required') {
+        badge.className = 'hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-purple-500';
+        text.textContent = 'Auth Required';
+        banner.classList.remove('hidden');
+      } else {
+        badge.className = 'hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        text.textContent = 'Offline (Local Mode)';
+        banner.classList.add('hidden');
+      }
+    }
+
+    function loadCachedFallback() {
+      milestones = JSON.parse(localStorage.getItem('rl_milestones')) || [];
+      projects = JSON.parse(localStorage.getItem('rl_projects')) || [];
+      notes = JSON.parse(localStorage.getItem('rl_notes')) || [];
+    }
+
+    // Sync All Protected Resources
+    async function syncAllData(initialLoad = false) {
+      updateAuthUI();
+
+      try {
+        const headers = authHeaders();
         const [mRes, pRes, nRes] = await Promise.all([
-          fetch(`${API_ROOT}/milestones`),
-          fetch(`${API_ROOT}/projects`),
-          fetch(`${API_ROOT}/notes`)
+          fetch(`${API_ROOT}/milestones`, { headers }),
+          fetch(`${API_ROOT}/projects`, { headers }),
+          fetch(`${API_ROOT}/notes`, { headers })
         ]);
+
+        if (mRes.status === 401 || pRes.status === 401 || nRes.status === 401) {
+          const hadToken = Boolean(authToken);
+          logoutUser(false);
+          loadCachedFallback();
+          renderAll();
+          if (initialLoad || hadToken) {
+            openAuthModal(
+              hadToken ? 'login' : 'register',
+              hadToken ? 'Your session expired. Please sign in again.' : ''
+            );
+          }
+          return;
+        }
+
         if (!mRes.ok || !pRes.ok || !nRes.ok) throw new Error('API sync failed');
 
         milestones = await mRes.json();
@@ -338,15 +587,18 @@
         localStorage.setItem('rl_milestones', JSON.stringify(milestones));
         localStorage.setItem('rl_projects', JSON.stringify(projects));
         localStorage.setItem('rl_notes', JSON.stringify(notes));
-        setApiStatus(true);
+        setApiStatus('connected');
       } catch (err) {
         console.warn('Backend unreachable, using local fallback:', err);
-        milestones = JSON.parse(localStorage.getItem('rl_milestones')) || [];
-        projects = JSON.parse(localStorage.getItem('rl_projects')) || [];
-        notes = JSON.parse(localStorage.getItem('rl_notes')) || [];
-        setApiStatus(false);
+        loadCachedFallback();
+        setApiStatus('offline');
       }
       renderAll();
+    }
+
+    function handleUnauthorizedWrite() {
+      logoutUser(false);
+      openAuthModal('login', 'Session expired or not signed in. Sign in to save changes.');
     }
 
     // --- MILESTONES CRUD ---
@@ -379,13 +631,18 @@
       try {
         const res = await fetch(`${API_ROOT}/milestones`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ title, category, completed: false, project_id })
         });
+        if (res.status === 401) {
+          closeMilestoneModal();
+          handleUnauthorizedWrite();
+          return;
+        }
         if (!res.ok) throw new Error('Failed to save milestone');
         const created = await res.json();
         milestones.push(created);
-        setApiStatus(true);
+        setApiStatus('connected');
       } catch (err) {
         const matchedProj = projects.find(p => p.id === project_id);
         milestones.push({
@@ -396,7 +653,7 @@
           project_id,
           project_name: matchedProj ? matchedProj.name : null
         });
-        setApiStatus(false);
+        setApiStatus('offline');
       }
 
       localStorage.setItem('rl_milestones', JSON.stringify(milestones));
@@ -406,14 +663,21 @@
 
     async function toggleMilestone(id) {
       try {
-        const res = await fetch(`${API_ROOT}/milestones/${id}/toggle`, { method: 'PATCH' });
+        const res = await fetch(`${API_ROOT}/milestones/${id}/toggle`, {
+          method: 'PATCH',
+          headers: authHeaders()
+        });
+        if (res.status === 401) {
+          handleUnauthorizedWrite();
+          return;
+        }
         if (!res.ok) throw new Error('Toggle failed');
         const updated = await res.json();
         milestones = milestones.map(m => (m.id === id ? updated : m));
-        setApiStatus(true);
+        setApiStatus('connected');
       } catch (err) {
         milestones = milestones.map(m => (m.id === id ? { ...m, completed: !m.completed } : m));
-        setApiStatus(false);
+        setApiStatus('offline');
       }
       localStorage.setItem('rl_milestones', JSON.stringify(milestones));
       renderAll();
@@ -421,11 +685,18 @@
 
     async function deleteMilestone(id) {
       try {
-        const res = await fetch(`${API_ROOT}/milestones/${id}`, { method: 'DELETE' });
+        const res = await fetch(`${API_ROOT}/milestones/${id}`, {
+          method: 'DELETE',
+          headers: authHeaders()
+        });
+        if (res.status === 401) {
+          handleUnauthorizedWrite();
+          return;
+        }
         if (!res.ok) throw new Error('Delete failed');
-        setApiStatus(true);
+        setApiStatus('connected');
       } catch (err) {
-        setApiStatus(false);
+        setApiStatus('offline');
       }
       milestones = milestones.filter(m => m.id !== id);
       localStorage.setItem('rl_milestones', JSON.stringify(milestones));
@@ -444,16 +715,20 @@
       try {
         const res = await fetch(`${API_ROOT}/projects`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ name, stack, status: 'Idea' })
         });
+        if (res.status === 401) {
+          handleUnauthorizedWrite();
+          return;
+        }
         if (!res.ok) throw new Error('Failed to create project');
         const created = await res.json();
         projects.push(created);
-        setApiStatus(true);
+        setApiStatus('connected');
       } catch (err) {
         projects.push({ id: Date.now(), name, stack, status: 'Idea' });
-        setApiStatus(false);
+        setApiStatus('offline');
       }
 
       localStorage.setItem('rl_projects', JSON.stringify(projects));
@@ -464,11 +739,18 @@
 
     async function cycleProjectStatus(id) {
       try {
-        const res = await fetch(`${API_ROOT}/projects/${id}/status`, { method: 'PATCH' });
+        const res = await fetch(`${API_ROOT}/projects/${id}/status`, {
+          method: 'PATCH',
+          headers: authHeaders()
+        });
+        if (res.status === 401) {
+          handleUnauthorizedWrite();
+          return;
+        }
         if (!res.ok) throw new Error('Status update failed');
         const updated = await res.json();
         projects = projects.map(p => (p.id === id ? updated : p));
-        setApiStatus(true);
+        setApiStatus('connected');
       } catch (err) {
         const order = ['Idea', 'In Progress', 'Shipped'];
         projects = projects.map(p => {
@@ -476,7 +758,7 @@
           const next = order[(order.indexOf(p.status) + 1) % order.length];
           return { ...p, status: next };
         });
-        setApiStatus(false);
+        setApiStatus('offline');
       }
       localStorage.setItem('rl_projects', JSON.stringify(projects));
       renderAll();
@@ -484,14 +766,20 @@
 
     async function deleteProject(id) {
       try {
-        const res = await fetch(`${API_ROOT}/projects/${id}`, { method: 'DELETE' });
+        const res = await fetch(`${API_ROOT}/projects/${id}`, {
+          method: 'DELETE',
+          headers: authHeaders()
+        });
+        if (res.status === 401) {
+          handleUnauthorizedWrite();
+          return;
+        }
         if (!res.ok) throw new Error('Delete project failed');
-        setApiStatus(true);
+        setApiStatus('connected');
       } catch (err) {
-        setApiStatus(false);
+        setApiStatus('offline');
       }
       projects = projects.filter(p => p.id !== id);
-      // Mirror SQLite ON DELETE SET NULL on linked milestones
       milestones = milestones.map(m =>
         m.project_id === id ? { ...m, project_id: null, project_name: null } : m
       );
@@ -510,16 +798,20 @@
       try {
         const res = await fetch(`${API_ROOT}/notes`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ text })
         });
+        if (res.status === 401) {
+          handleUnauthorizedWrite();
+          return;
+        }
         if (!res.ok) throw new Error('Save note failed');
         const created = await res.json();
         notes.unshift(created);
-        setApiStatus(true);
+        setApiStatus('connected');
       } catch (err) {
         notes.unshift({ id: Date.now(), text, created_at: new Date().toISOString().slice(0, 10) });
-        setApiStatus(false);
+        setApiStatus('offline');
       }
 
       localStorage.setItem('rl_notes', JSON.stringify(notes));
@@ -529,11 +821,18 @@
 
     async function deleteNote(id) {
       try {
-        const res = await fetch(`${API_ROOT}/notes/${id}`, { method: 'DELETE' });
+        const res = await fetch(`${API_ROOT}/notes/${id}`, {
+          method: 'DELETE',
+          headers: authHeaders()
+        });
+        if (res.status === 401) {
+          handleUnauthorizedWrite();
+          return;
+        }
         if (!res.ok) throw new Error('Delete note failed');
-        setApiStatus(true);
+        setApiStatus('connected');
       } catch (err) {
-        setApiStatus(false);
+        setApiStatus('offline');
       }
       notes = notes.filter(n => n.id !== id);
       localStorage.setItem('rl_notes', JSON.stringify(notes));
@@ -703,7 +1002,7 @@
     }
 
     // Initialize on load
-    syncAllData();
+    syncAllData(true);
   </script>
 </body>
 </html>
